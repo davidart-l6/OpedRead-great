@@ -1,3 +1,3 @@
 # Changelog
 
-Fnished build
+Finished build
