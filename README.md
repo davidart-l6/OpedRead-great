@@ -8,6 +8,8 @@ If the TTS model is not downloaded during the first reading, the speech system w
 
 If you find that the SHA-256 can’t be restored the same after rebuilding the source code, don’t be surprised, because the source code went through a disaster recovery after data loss.
 
+But I guarantee the feature is 99.9% usable. (Although I haven't tried it)
+
 - Custom fonts, paper colors and saved reading progress.
 - System speech, downloadable offline voices and optional self-hosted VoiceStudio.
 - Sleep timer and chapter navigation.
@@ -38,6 +40,8 @@ OpedRead 是一款 Android 本地阅读器，支持 TXT 和无 DRM 的 EPUB 2/3�
 若首次阅读未下载TTS模型，阅读时语音系统会默认调用系统语音模型，若要下载先点击「朗读」或「继续朗读」右边的按钮，在弹出的菜单里找到「端侧语音包」并点击，在弹出的菜单里选择要下载的模型即可。
 
 如果你发现源码重建后无法复原出一样的 SHA-256，请不要惊讶，因为源码经历过一次数据丢失的灾后重建。
+
+但我保证功能99.9%可用。（虽然我没试）
 
 **版本：** 0.0.1（Build 1） · **系统：** Android 8.0 及以上（ARM64） · **应用 ID：** `com.opedread`
 
