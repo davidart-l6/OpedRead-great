@@ -1,0 +1,39 @@
+# OpedRead
+
+[English](#opedread) · [简体中文](#简体中文)
+
+OpedRead is a local-first Android reader for TXT and DRM-free EPUB 2/3 books. Import a book with the library's **+** button, jump between chapters, resume reading or listen to narration. Use the EN/中 button to switch the interface language.
+
+If the TTS model is not downloaded during the first reading, the speech system will default to using the system voice model. To download it, first click the button next to 'Read Aloud' or 'Resume Reading', find 'Offline voice packs' in the pop-up menu and click it, then select the model you want to download from the pop-up menu.
+
+- Custom fonts, paper colors and saved reading progress.
+- System speech, downloadable offline voices and optional self-hosted VoiceStudio.
+- Sleep timer and chapter navigation.
+
+**Version:** 0.0.1 (build 1) · **Android:** 8.0+ (ARM64) · **Package:** `com.opedread`
+
+## Building
+
+Requires JDK 17, Python 3.10+, Android SDK 36 and Build Tools 36.0.0. See [BUILD.md](BUILD.md) for runtime preparation, signing. The debug application ID is `com.opedread.debug`.
+
+[Architecture](ARCHITECTURE.md) · [Third-party licenses](THIRD_PARTY_LICENSES.md)
+
+## 简体中文
+
+OpedRead 是一款 Android 本地阅读器，支持 TXT 和无 DRM 的 EPUB 2/3。通过书架上的「＋」导入书籍，可跳转章节、继续阅读或开始朗读。使用 EN/中 按钮切换界面语言。
+
+支持自定义字体、纸色、阅读进度保存、定时停止、系统语音、离线语音包及可选的自建 VoiceStudio 服务。离线音色安装后可无需联网朗读。
+
+若首次阅读未下载TTS模型，阅读时语音系统会默认调用系统语音模型，若要下载先点击「朗读」或「继续朗读」右边的按钮，在弹出的菜单里找到「端侧语音包」并点击，在弹出的菜单里选择要下载的模型即可。
+
+**版本：** 0.0.1（Build 1） · **系统：** Android 8.0 及以上（ARM64） · **应用 ID：** `com.opedread`
+
+构建需要 JDK 17、Python 3.10 或更新版本、Android SDK 36 和 Build Tools 36.0.0。运行库准备及签名说明见[构建指南](BUILD.md)。调试包 ID 为 `com.opedread.debug`。
+
+[工程结构](ARCHITECTURE.md) · [第三方许可](THIRD_PARTY_LICENSES.md)
+
+## License / 许可证
+
+OpedRead source code is licensed under the [MIT License](LICENSE). Third-party components retain their own terms.
+
+项目源码采用 [MIT 许可证](LICENSE)，第三方组件仍适用各自的许可条款。
