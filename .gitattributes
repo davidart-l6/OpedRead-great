@@ -1,0 +1,2 @@
+# Packaged samples and upstream license files are hashed and retain their exact bytes.
+app/src/main/assets/** -text

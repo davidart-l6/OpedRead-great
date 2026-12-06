@@ -1,0 +1,136 @@
+plugins {
+    id 'com.android.application'
+}
+
+def signingVariables = ['OPEDREAD_SIGN_STORE', 'OPEDREAD_SIGN_ALIAS',
+                        'OPEDREAD_SIGN_STORE_PASSWORD', 'OPEDREAD_SIGN_KEY_PASSWORD']
+def releaseSigning = signingVariables.collectEntries { [it, providers.environmentVariable(it).orNull] }
+def hasReleaseSigning = signingVariables.every { releaseSigning[it] }
+if (releaseSigning.values().any { it } && !hasReleaseSigning) {
+    throw new GradleException('Set all OPEDREAD_SIGN_* variables or leave them unset for an unsigned release.')
+}
+
+android {
+    namespace 'com.opedread'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId 'com.opedread'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '0.0.1'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+        coreLibraryDesugaringEnabled true
+    }
+
+    sourceSets {
+        main {
+            assets.srcDir rootProject.file('local-dependencies/assets')
+            jniLibs.srcDir rootProject.file('local-dependencies/jniLibs')
+        }
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile rootProject.file(releaseSigning.OPEDREAD_SIGN_STORE)
+                keyAlias releaseSigning.OPEDREAD_SIGN_ALIAS
+                storePassword releaseSigning.OPEDREAD_SIGN_STORE_PASSWORD
+                keyPassword releaseSigning.OPEDREAD_SIGN_KEY_PASSWORD
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
+                enableV4Signing = false
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+        }
+        release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            keepDebugSymbols += ['**/*.so']
+        }
+        resources {
+            excludes += ['META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/DEPENDENCIES']
+        }
+    }
+}
+
+tasks.register('verifySpeechRuntimes') {
+    def lock = rootProject.file('tools/runtime-lock.json')
+    def runtimeDirectory = rootProject.file('local-dependencies')
+    inputs.file(lock)
+    doLast {
+        def specs = new groovy.json.JsonSlurper().parse(lock)
+        def expected = specs.values().collectEntries { it.files }
+        expected.each { relativePath, archiveMember ->
+            def runtime = new File(runtimeDirectory, relativePath)
+            if (!runtime.isFile()) {
+                throw new GradleException("Missing speech runtime ${relativePath}. Run python tools/prepare-runtime.py.")
+            }
+            def digest = java.security.MessageDigest.getInstance('SHA-256')
+            runtime.withInputStream { stream ->
+                byte[] buffer = new byte[65536]
+                int count
+                while ((count = stream.read(buffer)) != -1) {
+                    digest.update(buffer, 0, count)
+                }
+            }
+            if (digest.digest().encodeHex().toString() != archiveMember[1]) {
+                throw new GradleException("SHA-256 mismatch for ${relativePath}. Run python tools/prepare-runtime.py.")
+            }
+        }
+        ['jniLibs', 'assets'].each { directory ->
+            fileTree(new File(runtimeDirectory, directory)).files.each { runtime ->
+                def relativePath = runtimeDirectory.toPath().relativize(runtime.toPath()).toString().replace('\\', '/')
+                if (!expected.containsKey(relativePath)) {
+                    throw new GradleException("Unexpected file in speech runtimes: ${relativePath}. Move it out of local-dependencies.")
+                }
+            }
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn('verifySpeechRuntimes') }
+
+dependencies {
+    implementation 'com.ibm.icu:icu4j:77.1'
+    implementation 'com.ibm.icu:icu4j-charset:77.1'
+    implementation 'org.jsoup:jsoup:1.24.1'
+    implementation 'org.apache.httpcomponents.core5:httpcore5:5.4.4'
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.2.21'
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'jakarta.annotation:jakarta.annotation-api:2.1.1'
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+    implementation files(rootProject.file('local-dependencies/sherpa-onnx.jar'),
+                         rootProject.file('local-dependencies/voicevox-core.jar'))
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+    androidTestImplementation 'androidx.test:core:1.7.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+}

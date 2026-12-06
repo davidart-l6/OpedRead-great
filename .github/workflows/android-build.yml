@@ -1,0 +1,33 @@
+name: Android build
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK and upstream runtimes
+        run: |
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          python3 tools/prepare-runtime.py
+      - name: Compile and run JVM tests
+        run: bash ./gradlew --no-daemon clean assembleDebug testDebugUnitTest assembleDebugAndroidTest assembleRelease
+      - name: Verify the release package's native libraries
+        run: |
+          python3 tools/audit-native-apk.py app/build/outputs/apk/release/app-release-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 app/build/outputs/apk/release/app-release-unsigned.apk

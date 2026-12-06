@@ -1,0 +1,1645 @@
+{
+  "dictionary": {
+    "id": "voicevox-open-jtalk",
+    "name": "Open JTalk 日语字典",
+    "repo": "",
+    "revision": "1.11",
+    "languages": [
+      "ja"
+    ],
+    "files": [
+      {
+        "path": "open_jtalk_dic_utf_8-1.11.tar.gz",
+        "size": 23646843,
+        "sha256": "fe6ba0e43542cef98339abdffd903e062008ea170b04e7e2a35da805902f382a",
+        "url": "https://github.com/r9y9/open_jtalk/releases/download/v1.11.1/open_jtalk_dic_utf_8-1.11.tar.gz"
+      }
+    ],
+    "total_bytes": 23646843,
+    "source": "https://github.com/r9y9/open_jtalk/releases/tag/v1.11.1",
+    "license": "Open JTalk 字典许可"
+  },
+  "dictionaryFiles": {
+    "matrix.bin": 3792262,
+    "right-id.def": 77672,
+    "pos-id.def": 1923,
+    "COPYING": 5865,
+    "rewrite.def": 7457,
+    "left-id.def": 77672,
+    "sys.dic": 103073776,
+    "char.bin": 262496,
+    "unk.dic": 5690
+  },
+  "models": [
+    {
+      "id": "voicevox-vvm-0",
+      "name": "四国めたん 等 4 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "0.vvm",
+          "size": 59308488,
+          "sha256": "ecd35374d4182cd883cba5040376f7f888cc6ba248b1c2f4cea07cdb34bb1318",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/0.vvm"
+        }
+      ],
+      "total_bytes": 59308488,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "2",
+          "character": "四国めたん",
+          "style": "ノーマル",
+          "role": "四国めたん"
+        },
+        {
+          "id": "0",
+          "character": "四国めたん",
+          "style": "あまあま",
+          "role": "四国めたん"
+        },
+        {
+          "id": "6",
+          "character": "四国めたん",
+          "style": "ツンツン",
+          "role": "四国めたん"
+        },
+        {
+          "id": "4",
+          "character": "四国めたん",
+          "style": "セクシー",
+          "role": "四国めたん"
+        },
+        {
+          "id": "3",
+          "character": "ずんだもん",
+          "style": "ノーマル",
+          "role": "ずんだもん"
+        },
+        {
+          "id": "1",
+          "character": "ずんだもん",
+          "style": "あまあま",
+          "role": "ずんだもん"
+        },
+        {
+          "id": "7",
+          "character": "ずんだもん",
+          "style": "ツンツン",
+          "role": "ずんだもん"
+        },
+        {
+          "id": "5",
+          "character": "ずんだもん",
+          "style": "セクシー",
+          "role": "ずんだもん"
+        },
+        {
+          "id": "8",
+          "character": "春日部つむぎ",
+          "style": "ノーマル",
+          "role": "春日部つむぎ"
+        },
+        {
+          "id": "10",
+          "character": "雨晴はう",
+          "style": "ノーマル",
+          "role": "雨晴はう"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-1",
+      "name": "冥鳴ひまり",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "1.vvm",
+          "size": 60571189,
+          "sha256": "e16ffb6fc3e13e1be4ebc3831cc39df019cbac96b28bbed7653a4bb51c4d7d5d",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/1.vvm"
+        }
+      ],
+      "total_bytes": 60571189,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "14",
+          "character": "冥鳴ひまり",
+          "style": "ノーマル",
+          "role": "冥鳴ひまり"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-2",
+      "name": "九州そら",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "2.vvm",
+          "size": 59308683,
+          "sha256": "2eb9a67e3bce09a7f209eb21a56926fa94476352b6ce874c9acd8f465871a4f4",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/2.vvm"
+        }
+      ],
+      "total_bytes": 59308683,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "16",
+          "character": "九州そら",
+          "style": "ノーマル",
+          "role": "九州そら"
+        },
+        {
+          "id": "15",
+          "character": "九州そら",
+          "style": "あまあま",
+          "role": "九州そら"
+        },
+        {
+          "id": "18",
+          "character": "九州そら",
+          "style": "ツンツン",
+          "role": "九州そら"
+        },
+        {
+          "id": "17",
+          "character": "九州そら",
+          "style": "セクシー",
+          "role": "九州そら"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-3",
+      "name": "波音リツ 等 2 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "3.vvm",
+          "size": 63346737,
+          "sha256": "54aeea4aa51c56e87acc1d406fafc2bd980414c36ebceae0830340b83791d3d7",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/3.vvm"
+        }
+      ],
+      "total_bytes": 63346737,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "9",
+          "character": "波音リツ",
+          "style": "ノーマル",
+          "role": "波音リツ"
+        },
+        {
+          "id": "65",
+          "character": "波音リツ",
+          "style": "クイーン",
+          "role": "波音リツ"
+        },
+        {
+          "id": "61",
+          "character": "中国うさぎ",
+          "style": "ノーマル",
+          "role": "中国うさぎ"
+        },
+        {
+          "id": "62",
+          "character": "中国うさぎ",
+          "style": "おどろき",
+          "role": "中国うさぎ"
+        },
+        {
+          "id": "63",
+          "character": "中国うさぎ",
+          "style": "こわがり",
+          "role": "中国うさぎ"
+        },
+        {
+          "id": "64",
+          "character": "中国うさぎ",
+          "style": "へろへろ",
+          "role": "中国うさぎ"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-4",
+      "name": "玄野武宏 等 2 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "4.vvm",
+          "size": 59304904,
+          "sha256": "716d2900f6b93ba22119af0e236c32fdbf6fea81c519b5d4830afcb2db349522",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/4.vvm"
+        }
+      ],
+      "total_bytes": 59304904,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "11",
+          "character": "玄野武宏",
+          "style": "ノーマル",
+          "role": "玄野武宏"
+        },
+        {
+          "id": "21",
+          "character": "剣崎雌雄",
+          "style": "ノーマル",
+          "role": "剣崎雌雄"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-5",
+      "name": "四国めたん 等 3 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "5.vvm",
+          "size": 57611312,
+          "sha256": "67451cdbc3e473dba4d09c878903a656be9e7030cb5901155e5a51634ed8b318",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/5.vvm"
+        }
+      ],
+      "total_bytes": 57611312,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "36",
+          "character": "四国めたん",
+          "style": "ささやき",
+          "role": "四国めたん"
+        },
+        {
+          "id": "37",
+          "character": "四国めたん",
+          "style": "ヒソヒソ",
+          "role": "四国めたん"
+        },
+        {
+          "id": "22",
+          "character": "ずんだもん",
+          "style": "ささやき",
+          "role": "ずんだもん"
+        },
+        {
+          "id": "38",
+          "character": "ずんだもん",
+          "style": "ヒソヒソ",
+          "role": "ずんだもん"
+        },
+        {
+          "id": "19",
+          "character": "九州そら",
+          "style": "ささやき",
+          "role": "九州そら"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-6",
+      "name": "No.7",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "6.vvm",
+          "size": 59304854,
+          "sha256": "975d29f225cf605b0e75a0bb66f3f952821b16bbfa49a3a9b96a7688bf21abbe",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/6.vvm"
+        }
+      ],
+      "total_bytes": 59304854,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "29",
+          "character": "No.7",
+          "style": "ノーマル",
+          "role": "No.7"
+        },
+        {
+          "id": "30",
+          "character": "No.7",
+          "style": "アナウンス",
+          "role": "No.7"
+        },
+        {
+          "id": "31",
+          "character": "No.7",
+          "style": "読み聞かせ",
+          "role": "No.7"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-7",
+      "name": "後鬼",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "7.vvm",
+          "size": 58326212,
+          "sha256": "d8e3bc97610805901fb7647226a233fe15056f30d1f91d270895c60198625569",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/7.vvm"
+        }
+      ],
+      "total_bytes": 58326212,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "27",
+          "character": "後鬼",
+          "style": "人間ver.",
+          "role": "後鬼"
+        },
+        {
+          "id": "28",
+          "character": "後鬼",
+          "style": "ぬいぐるみver.",
+          "role": "後鬼"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-8",
+      "name": "WhiteCUL",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "8.vvm",
+          "size": 59304782,
+          "sha256": "0625c497f1f22be87d03281676c0292d834e262338e70ccaf83af7f34aa83b99",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/8.vvm"
+        }
+      ],
+      "total_bytes": 59304782,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "23",
+          "character": "WhiteCUL",
+          "style": "ノーマル",
+          "role": "WhiteCUL"
+        },
+        {
+          "id": "24",
+          "character": "WhiteCUL",
+          "style": "たのしい",
+          "role": "WhiteCUL"
+        },
+        {
+          "id": "25",
+          "character": "WhiteCUL",
+          "style": "かなしい",
+          "role": "WhiteCUL"
+        },
+        {
+          "id": "26",
+          "character": "WhiteCUL",
+          "style": "びえーん",
+          "role": "WhiteCUL"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-9",
+      "name": "白上虎太郎",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "9.vvm",
+          "size": 58328935,
+          "sha256": "3dca586c0aa553772419bdc090045f9ea73bd9ed82b88b7dd5737bdd6eddee29",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/9.vvm"
+        }
+      ],
+      "total_bytes": 58328935,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "12",
+          "character": "白上虎太郎",
+          "style": "ふつう",
+          "role": "白上虎太郎"
+        },
+        {
+          "id": "32",
+          "character": "白上虎太郎",
+          "style": "わーい",
+          "role": "白上虎太郎"
+        },
+        {
+          "id": "33",
+          "character": "白上虎太郎",
+          "style": "びくびく",
+          "role": "白上虎太郎"
+        },
+        {
+          "id": "34",
+          "character": "白上虎太郎",
+          "style": "おこ",
+          "role": "白上虎太郎"
+        },
+        {
+          "id": "35",
+          "character": "白上虎太郎",
+          "style": "びえーん",
+          "role": "白上虎太郎"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-10",
+      "name": "玄野武宏 等 2 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "10.vvm",
+          "size": 58327087,
+          "sha256": "dea2104b05391fdc37d8c27b4104569d5bff3a52bcb9e4077bb2b1f951c7524a",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/10.vvm"
+        }
+      ],
+      "total_bytes": 58327087,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "39",
+          "character": "玄野武宏",
+          "style": "喜び",
+          "role": "玄野武宏"
+        },
+        {
+          "id": "40",
+          "character": "玄野武宏",
+          "style": "ツンギレ",
+          "role": "玄野武宏"
+        },
+        {
+          "id": "41",
+          "character": "玄野武宏",
+          "style": "悲しみ",
+          "role": "玄野武宏"
+        },
+        {
+          "id": "42",
+          "character": "ちび式じい",
+          "style": "ノーマル",
+          "role": "ちび式じい"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-11",
+      "name": "櫻歌ミコ 等 2 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "11.vvm",
+          "size": 61687324,
+          "sha256": "3fb0c0f12ec37fda568020509d6e63a0a6b5d6edf3c2330508c6bf4e3eeb8b82",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/11.vvm"
+        }
+      ],
+      "total_bytes": 61687324,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "43",
+          "character": "櫻歌ミコ",
+          "style": "ノーマル",
+          "role": "櫻歌ミコ"
+        },
+        {
+          "id": "44",
+          "character": "櫻歌ミコ",
+          "style": "第二形態",
+          "role": "櫻歌ミコ"
+        },
+        {
+          "id": "45",
+          "character": "櫻歌ミコ",
+          "style": "ロリ",
+          "role": "櫻歌ミコ"
+        },
+        {
+          "id": "47",
+          "character": "ナースロボ＿タイプＴ",
+          "style": "ノーマル",
+          "role": "ナースロボ＿タイプＴ"
+        },
+        {
+          "id": "48",
+          "character": "ナースロボ＿タイプＴ",
+          "style": "楽々",
+          "role": "ナースロボ＿タイプＴ"
+        },
+        {
+          "id": "49",
+          "character": "ナースロボ＿タイプＴ",
+          "style": "恐怖",
+          "role": "ナースロボ＿タイプＴ"
+        },
+        {
+          "id": "50",
+          "character": "ナースロボ＿タイプＴ",
+          "style": "内緒話",
+          "role": "ナースロボ＿タイプＴ"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-12",
+      "name": "†聖騎士 紅桜† 等 3 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "12.vvm",
+          "size": 59305189,
+          "sha256": "894464a6cbf59bdf930b8406097f44d2f25bb762db5bc71c9e9c31e1f904c715",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/12.vvm"
+        }
+      ],
+      "total_bytes": 59305189,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "51",
+          "character": "†聖騎士 紅桜†",
+          "style": "ノーマル",
+          "role": "†聖騎士 紅桜†"
+        },
+        {
+          "id": "52",
+          "character": "雀松朱司",
+          "style": "ノーマル",
+          "role": "雀松朱司"
+        },
+        {
+          "id": "53",
+          "character": "麒ヶ島宗麟",
+          "style": "ノーマル",
+          "role": "麒ヶ島宗麟"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-13",
+      "name": "春歌ナナ 等 3 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "13.vvm",
+          "size": 61686018,
+          "sha256": "df381d94df92992c4170017d2f1ca386f7a5c3cb559e1bd0578f899910529e29",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/13.vvm"
+        }
+      ],
+      "total_bytes": 61686018,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "54",
+          "character": "春歌ナナ",
+          "style": "ノーマル",
+          "role": "春歌ナナ"
+        },
+        {
+          "id": "55",
+          "character": "猫使アル",
+          "style": "ノーマル",
+          "role": "猫使アル"
+        },
+        {
+          "id": "56",
+          "character": "猫使アル",
+          "style": "おちつき",
+          "role": "猫使アル"
+        },
+        {
+          "id": "57",
+          "character": "猫使アル",
+          "style": "うきうき",
+          "role": "猫使アル"
+        },
+        {
+          "id": "58",
+          "character": "猫使ビィ",
+          "style": "ノーマル",
+          "role": "猫使ビィ"
+        },
+        {
+          "id": "59",
+          "character": "猫使ビィ",
+          "style": "おちつき",
+          "role": "猫使ビィ"
+        },
+        {
+          "id": "60",
+          "character": "猫使ビィ",
+          "style": "人見知り",
+          "role": "猫使ビィ"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-14",
+      "name": "栗田まろん 等 4 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "14.vvm",
+          "size": 66281498,
+          "sha256": "63cbabeb29ee9a4837a2462c77fc5cecd380abb5bdbcda4c40b3c34f8f2f9d38",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/14.vvm"
+        }
+      ],
+      "total_bytes": 66281498,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "67",
+          "character": "栗田まろん",
+          "style": "ノーマル",
+          "role": "栗田まろん"
+        },
+        {
+          "id": "68",
+          "character": "あいえるたん",
+          "style": "ノーマル",
+          "role": "あいえるたん"
+        },
+        {
+          "id": "69",
+          "character": "満別花丸",
+          "style": "ノーマル",
+          "role": "満別花丸"
+        },
+        {
+          "id": "70",
+          "character": "満別花丸",
+          "style": "元気",
+          "role": "満別花丸"
+        },
+        {
+          "id": "71",
+          "character": "満別花丸",
+          "style": "ささやき",
+          "role": "満別花丸"
+        },
+        {
+          "id": "72",
+          "character": "満別花丸",
+          "style": "ぶりっ子",
+          "role": "満別花丸"
+        },
+        {
+          "id": "73",
+          "character": "満別花丸",
+          "style": "ボーイ",
+          "role": "満別花丸"
+        },
+        {
+          "id": "74",
+          "character": "琴詠ニア",
+          "style": "ノーマル",
+          "role": "琴詠ニア"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-15",
+      "name": "ずんだもん 等 4 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "15.vvm",
+          "size": 67265793,
+          "sha256": "c29b0c0f8e332fcedc2a5de4b4426feb75fc9f587c314da99af8dbc964287221",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/15.vvm"
+        }
+      ],
+      "total_bytes": 67265793,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "75",
+          "character": "ずんだもん",
+          "style": "ヘロヘロ",
+          "role": "ずんだもん"
+        },
+        {
+          "id": "76",
+          "character": "ずんだもん",
+          "style": "なみだめ",
+          "role": "ずんだもん"
+        },
+        {
+          "id": "13",
+          "character": "青山龍星",
+          "style": "ノーマル",
+          "role": "青山龍星"
+        },
+        {
+          "id": "81",
+          "character": "青山龍星",
+          "style": "熱血",
+          "role": "青山龍星"
+        },
+        {
+          "id": "82",
+          "character": "青山龍星",
+          "style": "不機嫌",
+          "role": "青山龍星"
+        },
+        {
+          "id": "83",
+          "character": "青山龍星",
+          "style": "喜び",
+          "role": "青山龍星"
+        },
+        {
+          "id": "84",
+          "character": "青山龍星",
+          "style": "しっとり",
+          "role": "青山龍星"
+        },
+        {
+          "id": "85",
+          "character": "青山龍星",
+          "style": "かなしみ",
+          "role": "青山龍星"
+        },
+        {
+          "id": "86",
+          "character": "青山龍星",
+          "style": "囁き",
+          "role": "青山龍星"
+        },
+        {
+          "id": "20",
+          "character": "もち子さん",
+          "style": "ノーマル",
+          "role": "もち子さん"
+        },
+        {
+          "id": "66",
+          "character": "もち子さん",
+          "style": "セクシー／あん子",
+          "role": "もち子さん"
+        },
+        {
+          "id": "77",
+          "character": "もち子さん",
+          "style": "泣き",
+          "role": "もち子さん"
+        },
+        {
+          "id": "78",
+          "character": "もち子さん",
+          "style": "怒り",
+          "role": "もち子さん"
+        },
+        {
+          "id": "79",
+          "character": "もち子さん",
+          "style": "喜び",
+          "role": "もち子さん"
+        },
+        {
+          "id": "80",
+          "character": "もち子さん",
+          "style": "のんびり",
+          "role": "もち子さん"
+        },
+        {
+          "id": "46",
+          "character": "小夜/SAYO",
+          "style": "ノーマル",
+          "role": "小夜/SAYO"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-16",
+      "name": "後鬼",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "16.vvm",
+          "size": 59303880,
+          "sha256": "545a2365dbb3f457d2ee9e24b45313968aa4c8351d513f3a79d9922a17569cab",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/16.vvm"
+        }
+      ],
+      "total_bytes": 59303880,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "87",
+          "character": "後鬼",
+          "style": "人間（怒り）ver.",
+          "role": "後鬼"
+        },
+        {
+          "id": "88",
+          "character": "後鬼",
+          "style": "鬼ver.",
+          "role": "後鬼"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-17",
+      "name": "Voidoll",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "17.vvm",
+          "size": 59304258,
+          "sha256": "eb96b6c71fa80f905a86ec7f221f10fbf31f84c0675f919a25d198d8561e3f9a",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/17.vvm"
+        }
+      ],
+      "total_bytes": 59304258,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "89",
+          "character": "Voidoll",
+          "style": "ノーマル",
+          "role": "Voidoll"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-18",
+      "name": "ぞん子 等 2 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "18.vvm",
+          "size": 62519486,
+          "sha256": "33e5177ebbe1ec5829769c1017f1294641dbf22c43cd2af4896ae0738a14ed13",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/18.vvm"
+        }
+      ],
+      "total_bytes": 62519486,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "90",
+          "character": "ぞん子",
+          "style": "ノーマル",
+          "role": "ぞん子"
+        },
+        {
+          "id": "91",
+          "character": "ぞん子",
+          "style": "低血圧",
+          "role": "ぞん子"
+        },
+        {
+          "id": "92",
+          "character": "ぞん子",
+          "style": "覚醒",
+          "role": "ぞん子"
+        },
+        {
+          "id": "93",
+          "character": "ぞん子",
+          "style": "実況風",
+          "role": "ぞん子"
+        },
+        {
+          "id": "94",
+          "character": "中部つるぎ",
+          "style": "ノーマル",
+          "role": "中部つるぎ"
+        },
+        {
+          "id": "95",
+          "character": "中部つるぎ",
+          "style": "怒り",
+          "role": "中部つるぎ"
+        },
+        {
+          "id": "96",
+          "character": "中部つるぎ",
+          "style": "ヒソヒソ",
+          "role": "中部つるぎ"
+        },
+        {
+          "id": "97",
+          "character": "中部つるぎ",
+          "style": "おどおど",
+          "role": "中部つるぎ"
+        },
+        {
+          "id": "98",
+          "character": "中部つるぎ",
+          "style": "絶望と敗北",
+          "role": "中部つるぎ"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-19",
+      "name": "離途 等 2 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "19.vvm",
+          "size": 60021787,
+          "sha256": "b9e1c5ddd5b418a6f1d6377d7d00df32c682b580ac9d326675ba4e0b7bb4fc3d",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/19.vvm"
+        }
+      ],
+      "total_bytes": 60021787,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "99",
+          "character": "離途",
+          "style": "ノーマル",
+          "role": "離途"
+        },
+        {
+          "id": "101",
+          "character": "離途",
+          "style": "シリアス",
+          "role": "離途"
+        },
+        {
+          "id": "100",
+          "character": "黒沢冴白",
+          "style": "ノーマル",
+          "role": "黒沢冴白"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-20",
+      "name": "ユーレイちゃん",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "20.vvm",
+          "size": 60535324,
+          "sha256": "fcfa6438d71df86c2013a8f285224fb96b632c4f07486d9855474f3df9a50a09",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/20.vvm"
+        }
+      ],
+      "total_bytes": 60535324,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "102",
+          "character": "ユーレイちゃん",
+          "style": "ノーマル",
+          "role": "ユーレイちゃん"
+        },
+        {
+          "id": "103",
+          "character": "ユーレイちゃん",
+          "style": "甘々",
+          "role": "ユーレイちゃん"
+        },
+        {
+          "id": "104",
+          "character": "ユーレイちゃん",
+          "style": "哀しみ",
+          "role": "ユーレイちゃん"
+        },
+        {
+          "id": "105",
+          "character": "ユーレイちゃん",
+          "style": "ささやき",
+          "role": "ユーレイちゃん"
+        },
+        {
+          "id": "106",
+          "character": "ユーレイちゃん",
+          "style": "ツクモちゃん",
+          "role": "ユーレイちゃん"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-21",
+      "name": "猫使アル 等 5 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "21.vvm",
+          "size": 63195138,
+          "sha256": "f6b937e953409a65f3d7609335a4dfd19fdd9458be27d988bdd8296034adfaf6",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/21.vvm"
+        }
+      ],
+      "total_bytes": 63195138,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "110",
+          "character": "猫使アル",
+          "style": "つよつよ",
+          "role": "猫使アル"
+        },
+        {
+          "id": "111",
+          "character": "猫使アル",
+          "style": "へろへろ",
+          "role": "猫使アル"
+        },
+        {
+          "id": "112",
+          "character": "猫使ビィ",
+          "style": "つよつよ",
+          "role": "猫使ビィ"
+        },
+        {
+          "id": "107",
+          "character": "東北ずん子",
+          "style": "ノーマル",
+          "role": "東北ずん子"
+        },
+        {
+          "id": "108",
+          "character": "東北きりたん",
+          "style": "ノーマル",
+          "role": "東北きりたん"
+        },
+        {
+          "id": "109",
+          "character": "東北イタコ",
+          "style": "ノーマル",
+          "role": "東北イタコ"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-22",
+      "name": "あんこもん",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "22.vvm",
+          "size": 63409684,
+          "sha256": "1c580f93caaa89f517d2431ee82519eab39c389d1bfb8791035f5c5af71eb17d",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/22.vvm"
+        }
+      ],
+      "total_bytes": 63409684,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "113",
+          "character": "あんこもん",
+          "style": "ノーマル",
+          "role": "あんこもん"
+        },
+        {
+          "id": "114",
+          "character": "あんこもん",
+          "style": "つよつよ",
+          "role": "あんこもん"
+        },
+        {
+          "id": "115",
+          "character": "あんこもん",
+          "style": "よわよわ",
+          "role": "あんこもん"
+        },
+        {
+          "id": "116",
+          "character": "あんこもん",
+          "style": "けだるげ",
+          "role": "あんこもん"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-23",
+      "name": "あんこもん",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "23.vvm",
+          "size": 60022581,
+          "sha256": "4e09d14a73e5c3e6ec237cf37aae1ce44464e0d4b8a36e7580cb7b475f494dda",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/23.vvm"
+        }
+      ],
+      "total_bytes": 60022581,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "117",
+          "character": "あんこもん",
+          "style": "ささやき",
+          "role": "あんこもん"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-24",
+      "name": "夜語トバリ 等 3 个角色",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "24.vvm",
+          "size": 60024319,
+          "sha256": "3e62f5ce0ac345ed74c0e3bc9051cd99baaed37389e33f64195c9e0e49f34594",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/24.vvm"
+        }
+      ],
+      "total_bytes": 60024319,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "118",
+          "character": "夜語トバリ",
+          "style": "ノーマル",
+          "role": "夜語トバリ"
+        },
+        {
+          "id": "119",
+          "character": "夜語トバリ",
+          "style": "明るい",
+          "role": "夜語トバリ"
+        },
+        {
+          "id": "120",
+          "character": "夜語トバリ",
+          "style": "哀しみ",
+          "role": "夜語トバリ"
+        },
+        {
+          "id": "121",
+          "character": "夜語トバリ",
+          "style": "呆れ",
+          "role": "夜語トバリ"
+        },
+        {
+          "id": "122",
+          "character": "暁記ミタマ",
+          "style": "ノーマル",
+          "role": "暁記ミタマ"
+        },
+        {
+          "id": "123",
+          "character": "暁記ミタマ",
+          "style": "怒り",
+          "role": "暁記ミタマ"
+        },
+        {
+          "id": "124",
+          "character": "暁記ミタマ",
+          "style": "哀しみ",
+          "role": "暁記ミタマ"
+        },
+        {
+          "id": "125",
+          "character": "暁記ミタマ",
+          "style": "ささやき",
+          "role": "暁記ミタマ"
+        },
+        {
+          "id": "126",
+          "character": "里石ユカ",
+          "style": "つぼみ",
+          "role": "里石ユカ"
+        }
+      ]
+    },
+    {
+      "id": "voicevox-vvm-n0",
+      "name": "VOICEVOX Nemo",
+      "repo": "",
+      "revision": "0.17.0",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "path": "n0.vvm",
+          "size": 75175864,
+          "sha256": "f9793559a0ecad1622c15e68674860d7d00ce2736cf02b3f46b083e989c74ec7",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/n0.vvm"
+        }
+      ],
+      "total_bytes": 75175864,
+      "source": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.0/TERMS.txt",
+      "license": "VOICEVOX 模型及各角色条款",
+      "styles": [
+        {
+          "id": "10005",
+          "character": "女声1",
+          "style": "ノーマル",
+          "role": "VOICEVOX Nemo"
+        },
+        {
+          "id": "10007",
+          "character": "女声2",
+          "style": "ノーマル",
+          "role": "VOICEVOX Nemo"
+        },
+        {
+          "id": "10004",
+          "character": "女声3",
+          "style": "ノーマル",
+          "role": "VOICEVOX Nemo"
+        },
+        {
+          "id": "10003",
+          "character": "女声4",
+          "style": "ノーマル",
+          "role": "VOICEVOX Nemo"
+        },
+        {
+          "id": "10008",
+          "character": "女声5",
+          "style": "ノーマル",
+          "role": "VOICEVOX Nemo"
+        },
+        {
+          "id": "10006",
+          "character": "女声6",
+          "style": "ノーマル",
+          "role": "VOICEVOX Nemo"
+        },
+        {
+          "id": "10001",
+          "character": "男声1",
+          "style": "ノーマル",
+          "role": "VOICEVOX Nemo"
+        },
+        {
+          "id": "10000",
+          "character": "男声2",
+          "style": "ノーマル",
+          "role": "VOICEVOX Nemo"
+        },
+        {
+          "id": "10002",
+          "character": "男声3",
+          "style": "ノーマル",
+          "role": "VOICEVOX Nemo"
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "四国めたん": {
+      "credit": "VOICEVOX:四国めたん",
+      "terms": "https://zunko.jp/con_ongen_kiyaku.html",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "ずんだもん": {
+      "credit": "VOICEVOX:ずんだもん",
+      "terms": "https://zunko.jp/con_ongen_kiyaku.html",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "春日部つむぎ": {
+      "credit": "VOICEVOX:春日部つむぎ",
+      "terms": "https://tsumugi-official.studio.site/rule",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "雨晴はう": {
+      "credit": "VOICEVOX:雨晴はう",
+      "terms": "https://amehau.com/rules/amehare-hau-rule",
+      "note": "生成音频须标注 VOICEVOX，角色方另有成人内容及二次模型限制。"
+    },
+    "冥鳴ひまり": {
+      "credit": "VOICEVOX:冥鳴ひまり",
+      "terms": "https://meimeihimari.wixsite.com/himari/terms-of-use",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "九州そら": {
+      "credit": "VOICEVOX:九州そら",
+      "terms": "https://zunko.jp/con_ongen_kiyaku.html",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "波音リツ": {
+      "credit": "VOICEVOX:波音リツ",
+      "terms": "http://canon-voice.com/kiyaku.html",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "中国うさぎ": {
+      "credit": "VOICEVOX:中国うさぎ",
+      "terms": "https://zunko.jp/con_ongen_kiyaku.html",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "玄野武宏": {
+      "credit": "VOICEVOX:玄野武宏",
+      "terms": "https://www.virvoxproject.com/voicevoxの利用規約",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "剣崎雌雄": {
+      "credit": "VOICEVOX:剣崎雌雄",
+      "terms": "https://frontier.creatia.cc/fanclubs/413/posts/4507",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "No.7": {
+      "credit": "VOICEVOX:No.7",
+      "terms": "https://voiceseven.com/#j0200",
+      "note": "同人及部分个人创作用途属于非商用，其他商用须事前确认。"
+    },
+    "後鬼": {
+      "credit": "VOICEVOX:後鬼",
+      "terms": "https://ついなちゃん.com/voicevox_terms/",
+      "note": "企业参与的用途须事前向角色权利方确认。"
+    },
+    "WhiteCUL": {
+      "credit": "VOICEVOX:WhiteCUL",
+      "terms": "https://www.whitecul.com/guideline",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "白上虎太郎": {
+      "credit": "VOICEVOX:白上虎太郎",
+      "terms": "https://www.virvoxproject.com/voicevoxの利用規約",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "ちび式じい": {
+      "credit": "VOICEVOX:ちび式じい",
+      "terms": "https://docs.google.com/presentation/d/1AcD8zXkfzKFf2ertHwWRwJuQXjNnijMxhz7AJzEkaI4",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "櫻歌ミコ": {
+      "credit": "VOICEVOX:櫻歌ミコ",
+      "terms": "https://voicevox35miko.studio.site/rule",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "ナースロボ＿タイプＴ": {
+      "credit": "VOICEVOX:ナースロボ＿タイプＴ",
+      "terms": "https://www.krnr.top/rules",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "†聖騎士 紅桜†": {
+      "credit": "VOICEVOX:†聖騎士 紅桜†",
+      "terms": "https://commons.nicovideo.jp/material/nc296132",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "雀松朱司": {
+      "credit": "VOICEVOX:雀松朱司",
+      "terms": "https://www.virvoxproject.com/voicevoxの利用規約",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "麒ヶ島宗麟": {
+      "credit": "VOICEVOX:麒ヶ島宗麟",
+      "terms": "https://www.virvoxproject.com/voicevoxの利用規約",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "春歌ナナ": {
+      "credit": "VOICEVOX:春歌ナナ",
+      "terms": "https://nanahira.jp/haruka_nana/guideline.html",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "猫使アル": {
+      "credit": "VOICEVOX:猫使アル",
+      "terms": "https://nekotukarb.wixsite.com/nekonohako/利用規約",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "猫使ビィ": {
+      "credit": "VOICEVOX:猫使ビィ",
+      "terms": "https://nekotukarb.wixsite.com/nekonohako/利用規約",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "栗田まろん": {
+      "credit": "VOICEVOX:栗田まろん",
+      "terms": "https://aivoice.jp/character/maron/",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "あいえるたん": {
+      "credit": "VOICEVOX:あいえるたん",
+      "terms": "https://www.infiniteloop.co.jp/special/iltan/terms/",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "満別花丸": {
+      "credit": "VOICEVOX:満別花丸",
+      "terms": "https://100hanamaru.wixsite.com/manbetsu-hanamaru/rule",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "琴詠ニア": {
+      "credit": "VOICEVOX:琴詠ニア",
+      "terms": "https://commons.nicovideo.jp/works/nc315435",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "青山龍星": {
+      "credit": "VOICEVOX:青山龍星",
+      "terms": "https://www.virvoxproject.com/voicevoxの利用規約",
+      "note": "企业参与的用途须事前向角色权利方确认。"
+    },
+    "もち子さん": {
+      "credit": "VOICEVOX もち子さん(cv明日葉よもぎ)",
+      "terms": "https://vtubermochio.wixsite.com/mochizora/利用規約",
+      "note": "音声素材、音声作品和游戏另有条件，企业参与时须事前确认。"
+    },
+    "小夜/SAYO": {
+      "credit": "VOICEVOX:小夜/SAYO",
+      "terms": "https://316soramegu.wixsite.com/sayo-official/guideline",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "Voidoll": {
+      "credit": "VOICEVOX:Voidoll(CV:丹下桜)",
+      "terms": "https://blog.nicovideo.jp/niconews/224589.html",
+      "note": "法人使用须向权利方单独咨询，署名包含配音员。"
+    },
+    "ぞん子": {
+      "credit": "VOICEVOX:ぞん子",
+      "terms": "https://zonko.zone-energy.jp/guideline",
+      "note": "商用须单独咨询角色权利方。"
+    },
+    "中部つるぎ": {
+      "credit": "VOICEVOX:中部つるぎ",
+      "terms": "https://zunko.jp/con_ongen_kiyaku.html",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "離途": {
+      "credit": "VOICEVOX:離途",
+      "terms": "https://litmus9.com/#/voicebank#rules",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "黒沢冴白": {
+      "credit": "VOICEVOX:黒沢冴白",
+      "terms": "https://www.virvoxproject.com/voicevoxの利用規約",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "ユーレイちゃん": {
+      "credit": "VOICEVOX:ユーレイちゃん(CV:神崎零)",
+      "terms": "https://u-stella.co.jp/voicevox-ure-chan-tucumo-terms-of-use/",
+      "note": "其他商用用途须事前确认，署名包含配音员。"
+    },
+    "東北ずん子": {
+      "credit": "VOICEVOX:東北ずん子",
+      "terms": "https://zunko.jp/con_ongen_kiyaku.html",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "東北きりたん": {
+      "credit": "VOICEVOX:東北きりたん",
+      "terms": "https://zunko.jp/con_ongen_kiyaku.html",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "東北イタコ": {
+      "credit": "VOICEVOX:東北イタコ",
+      "terms": "https://zunko.jp/con_ongen_kiyaku.html",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "あんこもん": {
+      "credit": "VOICEVOX:あんこもん",
+      "terms": "https://zunko.jp/con_ongen_kiyaku.html",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "夜語トバリ": {
+      "credit": "VOICEVOX:夜語トバリ",
+      "terms": "https://yogataritobari.studio.site/#rules",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "暁記ミタマ": {
+      "credit": "VOICEVOX:暁記ミタマ",
+      "terms": "https://yogataritobari.studio.site/#rules",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "里石ユカ": {
+      "credit": "VOICEVOX:里石ユカ（つぼみ）",
+      "terms": "https://satoishiyuka.wixsite.com/satoishi/kiyaku",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    },
+    "VOICEVOX Nemo": {
+      "credit": "VOICEVOX Nemo",
+      "terms": "https://voicevox.hiroshiba.jp/nemo/term/",
+      "note": "对外使用生成音频时，按角色条款署名。"
+    }
+  }
+}

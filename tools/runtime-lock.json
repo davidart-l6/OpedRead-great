@@ -1,0 +1,35 @@
+{
+  "sherpa-onnx-1.13.3.aar": {
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.3/sherpa-onnx-1.13.3.aar",
+    "sha256": "243ad797a3b6e75ebbeaf7a2ab4aec0777e7d71b730685abb762a120940b07b6",
+    "files": {
+      "sherpa-onnx.jar": ["classes.jar", "3f85f83d0dd325aa19f29f76f27d711e23b130e31ff274924f4f7c2b27e50fec"],
+      "jniLibs/arm64-v8a/libonnxruntime.so": ["jni/arm64-v8a/libonnxruntime.so", "4d2318b3849abb8862133d3068fc7e807ed8b2671cc6d83657fff2fcb9e1caad"],
+      "jniLibs/arm64-v8a/libsherpa-onnx-jni.so": ["jni/arm64-v8a/libsherpa-onnx-jni.so", "97bf245b98b37ff69042100573d5e6c1c7bc4e72b5f178f6dcf5a04c61b8aece"]
+    }
+  },
+  "java_packages.zip": {
+    "url": "https://github.com/VOICEVOX/voicevox_core/releases/download/0.17.1/java_packages.zip",
+    "sha256": "d30d4d3ab782f033c246285e2c46253633837c69d8a8d0b376cc3f85d6fcc7a1",
+    "nestedAar": ["jp/hiroshiba/voicevoxcore/voicevoxcore-android/0.17.1/voicevoxcore-android-0.17.1.aar", "672bdf2dac5c426f7137dc0b15f731e32c813fb6c4c77dc9a7a246198549ad29"],
+    "files": {
+      "voicevox-core.jar": ["classes.jar", "2ef706548f2c0448018c41b7375a7dfd17a4cabbb9f46d19d0c851a8b4d1017b"],
+      "jniLibs/arm64-v8a/libc++_shared.so": ["jni/arm64-v8a/libc++_shared.so", "d523468d62d9b603cb3354294d70d4b2feabf2c3f1e43b0c96c9aabf32813708"],
+      "jniLibs/arm64-v8a/libvoicevox_core_java_api.so": ["jni/arm64-v8a/libvoicevox_core_java_api.so", "7d96efec5e1c5ef1404d83c96201139b1db03f87f232a111558187d188b4c81d"]
+    }
+  },
+  "voicevox_onnxruntime-android-arm64-1.23.2.tgz": {
+    "url": "https://github.com/VOICEVOX/onnxruntime-builder/releases/download/voicevox_onnxruntime-1.23.2/voicevox_onnxruntime-android-arm64-1.23.2.tgz",
+    "sha256": "43e6fc2a89ea6412d4cc20215042a3b34da22fdf05c1bb76256a686f82378d46",
+    "files": {
+      "jniLibs/arm64-v8a/libvoicevox_onnxruntime.so": ["voicevox_onnxruntime-android-arm64-1.23.2/lib/libvoicevox_onnxruntime.so", "b5380b9d310bbd1f46b20b1406d6a5a030ff5f36a45964481af8af5a54c4e4a5"]
+    }
+  },
+  "voicevox_onnxruntime-android-arm64-1.17.3.tgz": {
+    "url": "https://github.com/VOICEVOX/onnxruntime-builder/releases/download/voicevox_onnxruntime-1.17.3/voicevox_onnxruntime-android-arm64-1.17.3.tgz",
+    "sha256": "516a992cec029d4414260b602f38f388423517221ad5f81f0e1da4ada7104c60",
+    "files": {
+      "assets/voicevox-runtime/arm64-1.17.3.bin": ["voicevox_onnxruntime-android-arm64-1.17.3/lib/libvoicevox_onnxruntime.so", "c0445dff1c5f136405d1e7aba8e0714b81029d594f32470003f9e189bdc41d59"]
+    }
+  }
+}
