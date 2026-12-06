@@ -13,6 +13,11 @@ If the TTS model is not downloaded during the first reading, the speech system w
 **Version:** 0.0.1 (build 1) · **Android:** 8.0+ (ARM64) · **Package:** `com.opedread`
 
 ## Building
+
+Requires JDK 17, Python 3.10+, Android SDK 36 and Build Tools 36.0.0. See [BUILD.md](BUILD.md) for runtime preparation, signing. The debug application ID is `com.opedread.debug`.
+
+[Architecture](ARCHITECTURE.md) · [Third-party licenses](THIRD_PARTY_LICENSES.md)
+
 ## Screenshots / 应用截图
 
 <p align="center">
@@ -21,10 +26,6 @@ If the TTS model is not downloaded during the first reading, the speech system w
   <img src="./app_screen_shot_3.jpg" width="175" alt="Reading in dark mode">
   <img src="./app_screen_shot_4.jpg" width="175" alt="Read-aloud settings">
 </p>
-
-Requires JDK 17, Python 3.10+, Android SDK 36 and Build Tools 36.0.0. See [BUILD.md](BUILD.md) for runtime preparation, signing. The debug application ID is `com.opedread.debug`.
-
-[Architecture](ARCHITECTURE.md) · [Third-party licenses](THIRD_PARTY_LICENSES.md)
 
 ## 简体中文
 
