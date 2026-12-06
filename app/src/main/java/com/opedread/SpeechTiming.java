@@ -2,9 +2,7 @@ package com.opedread;
 
 import android.os.SystemClock;
 import android.util.Log;
-import com.ibm.icu.impl.number.Padder;
 
-/* JADX INFO: loaded from: classes.dex */
 final class SpeechTiming {
     private static final String TAG = "OpedReadTiming";
 
@@ -12,16 +10,17 @@ final class SpeechTiming {
         return SystemClock.elapsedRealtimeNanos();
     }
 
-    static void mark(String str, String str2) {
-        if (Log.isLoggable(TAG, 3)) {
-            Log.d(TAG, str + " at_ms=" + (now() / 1000000) + Padder.FALLBACK_PADDING_STRING + str2);
+    static void mark(String event, String details) {
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Log.d(TAG, event + " at_ms=" + now() / 1_000_000 + " " + details);
         }
     }
 
-    static void since(String str, long j, String str2) {
-        if (Log.isLoggable(TAG, 3)) {
-            long jNow = now();
-            Log.d(TAG, str + " at_ms=" + (jNow / 1000000) + " ms=" + ((jNow - j) / 1000000.0d) + Padder.FALLBACK_PADDING_STRING + str2);
+    static void since(String event, long startedAt, String details) {
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            long finishedAt = now();
+            double durationMs = (finishedAt - startedAt) / 1_000_000.0;
+            Log.d(TAG, event + " at_ms=" + finishedAt / 1_000_000 + " ms=" + durationMs + " " + details);
         }
     }
 

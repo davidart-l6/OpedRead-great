@@ -11,15 +11,14 @@ import android.text.style.StyleSpan;
 import java.util.HashMap;
 import java.util.Map;
 
-/* JADX INFO: loaded from: classes.dex */
 final class ReadingPage {
     final CharSequence content;
     final int end;
     final int start;
 
-    ReadingPage(int i, int i2, CharSequence charSequence) {
-        this.start = i;
-        this.end = i2;
+    ReadingPage(int start, int end, CharSequence charSequence) {
+        this.start = start;
+        this.end = end;
         this.content = charSequence;
     }
 
@@ -34,92 +33,92 @@ final class ReadingPage {
         private final Map<Integer, Integer> previous = new HashMap();
         private final Map<Integer, Integer> stopAt = new HashMap();
 
-        Paginator(BookStore.Book book, String str, TextPaint textPaint, int i, int i2, float f, boolean z) {
+        Paginator(BookStore.Book book, String text, TextPaint textPaint, int width, int height, float lineGap, boolean rtl) {
             this.book = book;
-            this.text = str;
+            this.text = text;
             this.paint = new TextPaint(textPaint);
-            this.width = Math.max(1, i);
-            this.height = Math.max(1, i2);
-            this.lineGap = f;
-            this.rtl = z;
+            this.width = Math.max(1, width);
+            this.height = Math.max(1, height);
+            this.lineGap = lineGap;
+            this.rtl = rtl;
         }
 
-        ReadingPage page(int i) {
-            int iMax = Math.max(0, Math.min(i, this.text.length()));
-            if (iMax == this.text.length()) {
-                iMax = previousStart(iMax);
+        ReadingPage page(int requestedOffset) {
+            int pageStart = Math.max(0, Math.min(requestedOffset, this.text.length()));
+            if (pageStart == this.text.length()) {
+                pageStart = previousStart(pageStart);
             }
             while (true) {
-                int i2 = iMax + 1;
-                if (i2 >= this.text.length() || this.text.charAt(iMax) != '\n') {
+                int pageEnd = pageStart + 1;
+                if (pageEnd >= this.text.length() || this.text.charAt(pageStart) != '\n') {
                     break;
                 }
-                iMax = i2;
+                pageStart = pageEnd;
             }
-            if (iMax > 0 && Character.isLowSurrogate(this.text.charAt(iMax))) {
-                iMax--;
+            if (pageStart > 0 && Character.isLowSurrogate(this.text.charAt(pageStart))) {
+                pageStart--;
             }
-            int iChapterAt = this.book.chapterAt(iMax);
-            int i3 = iChapterAt + 1;
-            int length = i3 < this.book.chapters.size() ? this.book.chapters.get(i3).start : this.text.length();
-            int iMin = Math.min(length, Math.min(this.stopAt.getOrDefault(Integer.valueOf(iMax), Integer.valueOf(length)).intValue(), iMax + 9000));
-            if (iMin < this.text.length() && iMin > iMax + 1 && Character.isLowSurrogate(this.text.charAt(iMin))) {
-                iMin--;
+            int chapterIndex = this.book.chapterAt(pageStart);
+            int nextChapterIndex = chapterIndex + 1;
+            int length = nextChapterIndex < this.book.chapters.size() ? this.book.chapters.get(nextChapterIndex).start : this.text.length();
+            int layoutLimit = Math.min(length, Math.min(this.stopAt.getOrDefault(Integer.valueOf(pageStart), Integer.valueOf(length)).intValue(), pageStart + 9000));
+            if (layoutLimit < this.text.length() && layoutLimit > pageStart + 1 && Character.isLowSurrogate(this.text.charAt(layoutLimit))) {
+                layoutLimit--;
             }
-            StaticLayout staticLayoutLayout = layout(style(iMax, iMin, iChapterAt));
+            StaticLayout staticLayoutLayout = layout(style(pageStart, layoutLimit, chapterIndex));
             int lineCount = staticLayoutLayout.getLineCount();
-            int i4 = 0;
-            for (int i5 = 0; i5 < lineCount && staticLayoutLayout.getLineBottom(i5) <= this.height; i5++) {
-                i4++;
+            int visibleLines = 0;
+            for (int contentHeight = 0; contentHeight < lineCount && staticLayoutLayout.getLineBottom(contentHeight) <= this.height; contentHeight++) {
+                visibleLines++;
             }
-            int iMin2 = Math.min(iMin, staticLayoutLayout.getLineEnd(Math.max(0, i4 - 1)) + iMax);
-            if (iMin2 <= iMax) {
-                iMin2 = Math.min(iMin, Character.charCount(this.text.codePointAt(iMax)) + iMax);
+            int lastVisibleOffset = Math.min(layoutLimit, staticLayoutLayout.getLineEnd(Math.max(0, visibleLines - 1)) + pageStart);
+            if (lastVisibleOffset <= pageStart) {
+                lastVisibleOffset = Math.min(layoutLimit, Character.charCount(this.text.codePointAt(pageStart)) + pageStart);
             }
-            if (iMin2 < this.text.length() && Character.isLowSurrogate(this.text.charAt(iMin2))) {
-                iMin2--;
+            if (lastVisibleOffset < this.text.length() && Character.isLowSurrogate(this.text.charAt(lastVisibleOffset))) {
+                lastVisibleOffset--;
             }
-            if (iMin2 <= iMax) {
-                iMin2 = Math.min(this.text.length(), Character.charCount(this.text.codePointAt(iMax)) + iMax);
+            if (lastVisibleOffset <= pageStart) {
+                lastVisibleOffset = Math.min(this.text.length(), Character.charCount(this.text.codePointAt(pageStart)) + pageStart);
             }
-            while (iMin2 < length && this.text.charAt(iMin2) == '\n') {
-                iMin2++;
+            while (lastVisibleOffset < length && this.text.charAt(lastVisibleOffset) == '\n') {
+                lastVisibleOffset++;
             }
             if (this.previous.size() > 1800) {
                 this.previous.clear();
                 this.stopAt.clear();
             }
-            this.previous.put(Integer.valueOf(iMin2), Integer.valueOf(iMax));
-            return new ReadingPage(iMax, iMin2, style(iMax, displayEnd(iMax, iMin2), iChapterAt));
+            this.previous.put(Integer.valueOf(lastVisibleOffset), Integer.valueOf(pageStart));
+            return new ReadingPage(pageStart, lastVisibleOffset, style(pageStart, displayEnd(pageStart, lastVisibleOffset), chapterIndex));
         }
 
-        int previousStart(int i) {
-            Integer num = this.previous.get(Integer.valueOf(i));
+        int previousStart(int currentPageStart) {
+            Integer num = this.previous.get(Integer.valueOf(currentPageStart));
             if (num != null) {
                 return num.intValue();
             }
-            if (i <= 0) {
+            if (currentPageStart <= 0) {
                 return 0;
             }
-            int iChapterAt = this.book.chapterAt(i - 1);
-            int iMax = Math.max(this.book.chapters.get(iChapterAt).start, i - 6500);
-            if (iMax > 0 && Character.isLowSurrogate(this.text.charAt(iMax))) {
-                iMax--;
+            int chapterIndex = this.book.chapterAt(currentPageStart - 1);
+            int searchStart = Math.max(this.book.chapters.get(chapterIndex).start, currentPageStart - 6500);
+            if (searchStart > 0 && Character.isLowSurrogate(this.text.charAt(searchStart))) {
+                searchStart--;
             }
-            StaticLayout staticLayoutLayout = layout(style(iMax, displayEnd(iMax, i), iChapterAt));
+            StaticLayout staticLayoutLayout = layout(style(searchStart, displayEnd(searchStart, currentPageStart), chapterIndex));
             int lineCount = staticLayoutLayout.getLineCount() - 1;
             int lineBottom = staticLayoutLayout.getLineBottom(lineCount);
             while (lineCount > 0 && lineBottom - staticLayoutLayout.getLineTop(lineCount - 1) <= this.height) {
                 lineCount--;
             }
-            int lineStart = staticLayoutLayout.getLineStart(lineCount) + iMax;
-            while (lineStart < i && this.text.charAt(lineStart) == '\n') {
+            int lineStart = staticLayoutLayout.getLineStart(lineCount) + searchStart;
+            while (lineStart < currentPageStart && this.text.charAt(lineStart) == '\n') {
                 lineStart++;
             }
-            if (lineStart == i) {
-                return iMax;
+            if (lineStart == currentPageStart) {
+                return searchStart;
             }
-            this.stopAt.put(Integer.valueOf(lineStart), Integer.valueOf(i));
+            this.stopAt.put(Integer.valueOf(lineStart), Integer.valueOf(currentPageStart));
             return lineStart;
         }
 
@@ -131,33 +130,33 @@ final class ReadingPage {
             return hyphenationFrequency.build();
         }
 
-        private int displayEnd(int i, int i2) {
-            while (i2 > i) {
-                int i3 = i2 - 1;
-                if (this.text.charAt(i3) != '\n' && this.text.charAt(i3) != '\r') {
+        private int displayEnd(int pageStart, int pageEnd) {
+            while (pageEnd > pageStart) {
+                int lastCharacter = pageEnd - 1;
+                if (this.text.charAt(lastCharacter) != '\n' && this.text.charAt(lastCharacter) != '\r') {
                     break;
                 }
-                i2--;
+                pageEnd--;
             }
-            return i2;
+            return pageEnd;
         }
 
-        private CharSequence style(int i, int i2, int i3) {
-            String strSubstring = this.text.substring(i, i2);
-            TextTools.Chapter chapter = this.book.chapters.get(i3);
-            if (chapter.start == i && !chapter.title.equals("正文") && !chapter.title.equals("卷首") && !strSubstring.isEmpty()) {
-                int iIndexOf = strSubstring.indexOf(10);
-                if (iIndexOf < 0) {
-                    iIndexOf = strSubstring.length();
+        private CharSequence style(int pageStart, int pageEnd, int chapterIndex) {
+            String pageText = this.text.substring(pageStart, pageEnd);
+            TextTools.Chapter chapter = this.book.chapters.get(chapterIndex);
+            if (chapter.start == pageStart && !chapter.title.equals("正文") && !chapter.title.equals("卷首") && !pageText.isEmpty()) {
+                int titleLineEnd = pageText.indexOf(10);
+                if (titleLineEnd < 0) {
+                    titleLineEnd = pageText.length();
                 }
-                if (iIndexOf != 0) {
-                    SpannableString spannableString = new SpannableString(strSubstring);
-                    spannableString.setSpan(new AbsoluteSizeSpan((int) (this.paint.getTextSize() * 1.32f)), 0, iIndexOf, 33);
-                    spannableString.setSpan(new StyleSpan(1), 0, iIndexOf, 33);
+                if (titleLineEnd != 0) {
+                    SpannableString spannableString = new SpannableString(pageText);
+                    spannableString.setSpan(new AbsoluteSizeSpan((int) (this.paint.getTextSize() * 1.32f)), 0, titleLineEnd, 33);
+                    spannableString.setSpan(new StyleSpan(1), 0, titleLineEnd, 33);
                     return spannableString;
                 }
             }
-            return strSubstring;
+            return pageText;
         }
     }
 }

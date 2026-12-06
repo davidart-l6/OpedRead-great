@@ -12,7 +12,6 @@ import java.util.ArrayDeque;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.Future;
 
-/* JADX INFO: loaded from: classes.dex */
 final class LocalPlayback {
     private static final int MAX_PENDING_CLIPS = 3;
     private static final long MAX_PENDING_MS = 18000;
@@ -41,52 +40,28 @@ final class LocalPlayback {
     interface Listener {
         void chunk(Synthesis.Chunk chunk);
 
-        void ended(int i, Throwable th);
+        void ended(int finalOffset, Throwable th);
 
-        void starved(int i);
+        void starved(int stalledOffset);
     }
 
-    static /* synthetic */ BookStore.Book access$100(LocalPlayback localPlayback) {
-        return localPlayback.book;
-    }
 
-    static /* synthetic */ String access$200(LocalPlayback localPlayback) {
-        return localPlayback.source;
-    }
 
-    static /* synthetic */ String access$300(LocalPlayback localPlayback) {
-        return localPlayback.voice;
-    }
 
-    static /* synthetic */ String access$400(LocalPlayback localPlayback) {
-        return localPlayback.language;
-    }
 
-    static /* synthetic */ float access$500(LocalPlayback localPlayback) {
-        return localPlayback.speed;
-    }
 
-    static /* synthetic */ VoiceVoxEngine.Tuning access$600(LocalPlayback localPlayback) {
-        return localPlayback.tuning;
-    }
 
-    static /* synthetic */ boolean access$800(LocalPlayback localPlayback) {
-        return localPlayback.cancelled;
-    }
 
-    static /* synthetic */ LocalVoice access$900(LocalPlayback localPlayback) {
-        return localPlayback.engine;
-    }
 
     private static final class Playing {
         final LocalVoice.Clip clip;
         final int resumeFrame;
         final long trackFrame;
 
-        Playing(LocalVoice.Clip clip, int i, long j) {
+        Playing(LocalVoice.Clip clip, int resumeFrame, long trackFrame) {
             this.clip = clip;
-            this.resumeFrame = i;
-            this.trackFrame = j;
+            this.resumeFrame = resumeFrame;
+            this.trackFrame = trackFrame;
         }
     }
 
@@ -102,38 +77,38 @@ final class LocalPlayback {
         final VoiceVoxEngine.Tuning tuning;
         final String voice;
 
-        private Resume(LocalPlayback localPlayback, int i, LocalVoice.Clip clip, int i2, LocalVoice.Clip clip2) {
-            this.bookFile = LocalPlayback.access$100(localPlayback).textFile;
-            this.source = LocalPlayback.access$200(localPlayback);
-            this.voice = LocalPlayback.access$300(localPlayback);
-            this.language = LocalPlayback.access$400(localPlayback);
-            this.speed = LocalPlayback.access$500(localPlayback);
-            this.tuning = LocalPlayback.access$600(localPlayback);
-            this.offset = i;
+        private Resume(LocalPlayback localPlayback, int offset, LocalVoice.Clip clip, int frame, LocalVoice.Clip clip2) {
+            this.bookFile = localPlayback.book.textFile;
+            this.source = localPlayback.source;
+            this.voice = localPlayback.voice;
+            this.language = localPlayback.language;
+            this.speed = localPlayback.speed;
+            this.tuning = localPlayback.tuning;
+            this.offset = offset;
             this.clip = clip;
-            this.frame = i2;
+            this.frame = frame;
             this.following = clip2;
         }
 
-        boolean usable(BookStore.Book book, int i, String str, String str2, String str3, float f, VoiceVoxEngine.Tuning tuning) {
-            return this.offset == i && book.textFile.equals(this.bookFile) && this.source.equals(str) && this.voice.equals(str2) && this.language.equals(str3) && this.speed == f && this.tuning.same(tuning);
+        boolean usable(BookStore.Book book, int offset, String requestedSource, String requestedVoice, String requestedLanguage, float requestedSpeed, VoiceVoxEngine.Tuning tuning) {
+            return this.offset == offset && book.textFile.equals(this.bookFile) && this.source.equals(requestedSource) && this.voice.equals(requestedVoice) && this.language.equals(requestedLanguage) && this.speed == requestedSpeed && this.tuning.same(tuning);
         }
     }
 
-    LocalPlayback(LocalVoice localVoice, BookStore.Book book, String str, int i, String str2, String str3, String str4, float f, VoiceVoxEngine.Tuning tuning, Handler handler, AudioAttributes audioAttributes, Listener listener) {
+    LocalPlayback(LocalVoice localVoice, BookStore.Book book, String text, int initialOffset, String source, String voice, String language, float speed, VoiceVoxEngine.Tuning tuning, Handler handler, AudioAttributes audioAttributes, Listener listener) {
         this.engine = localVoice;
         this.book = book;
-        this.text = str;
-        this.initialOffset = i;
-        this.source = str2;
-        this.voice = str3;
-        this.language = str4;
-        this.speed = f;
+        this.text = text;
+        this.initialOffset = initialOffset;
+        this.source = source;
+        this.voice = voice;
+        this.language = language;
+        this.speed = speed;
         this.tuning = tuning;
         this.main = handler;
         this.attributes = audioAttributes;
         this.listener = listener;
-        this.plan = new NarrationText(str, book, i, str4);
+        this.plan = new NarrationText(text, book, initialOffset, language);
     }
 
     void start(Resume resume) {
@@ -149,15 +124,16 @@ final class LocalPlayback {
         Thread thread = new Thread(this::play, "OpedRead audio");
         this.playback = thread;
         thread.start();
-        this.synthesis = this.engine.run(new LocalPlayback$$ExternalSyntheticLambda7(this, SpeechTiming.now()));
+        long queuedAt = SpeechTiming.now();
+        this.synthesis = this.engine.run(() -> this.fillPlaybackBuffer(queuedAt));
     }
 
-    void fillPlaybackBuffer(long j) {
-        SpeechTiming.since("worker_delay", j, "");
+    void fillPlaybackBuffer(long queuedAt) {
+        SpeechTiming.since("worker_delay", queuedAt, "");
         produce();
     }
 
-    Resume cancel(boolean z) {
+    Resume cancel(boolean preserveResume) {
         Resume resumeResumeAudio;
         this.cancelled = true;
         Future<?> future = this.synthesis;
@@ -168,7 +144,7 @@ final class LocalPlayback {
             AudioTrack audioTrack = this.track;
             resumeResumeAudio = null;
             if (audioTrack != null) {
-                if (z) {
+                if (preserveResume) {
                     try {
                         if (this.playing != null) {
                             resumeResumeAudio = resumeAudio(audioTrack);
@@ -185,9 +161,9 @@ final class LocalPlayback {
         if (thread != null) {
             thread.interrupt();
         }
-        StringBuilder sb = new StringBuilder("resume_pcm=");
-        sb.append((resumeResumeAudio == null || resumeResumeAudio.clip == null) ? false : true);
-        SpeechTiming.mark("local_cancel", sb.toString());
+        StringBuilder resumeDetails = new StringBuilder("resume_pcm=");
+        resumeDetails.append((resumeResumeAudio == null || resumeResumeAudio.clip == null) ? false : true);
+        SpeechTiming.mark("local_cancel", resumeDetails.toString());
         return resumeResumeAudio;
     }
 
@@ -195,34 +171,34 @@ final class LocalPlayback {
         LocalVoice.Clip clip;
         LocalVoice.Clip clip2;
         LocalVoice.Clip clip3 = this.playing.clip;
-        int iMin = (int) Math.min(clip3.pcm.length - 1, Math.max(0L, playedFrames(audioTrack) - this.playing.trackFrame) + ((long) this.playing.resumeFrame));
-        int i = clip3.section.chunk.start;
+        int resumeFrame = (int) Math.min(clip3.pcm.length - 1, Math.max(0L, playedFrames(audioTrack) - this.playing.trackFrame) + ((long) this.playing.resumeFrame));
+        int clipStartOffset = clip3.section.chunk.start;
         LocalVoice.Clip clipNextReady = this.buffer.nextReady();
         if (clipNextReady != null && !onlySpacing(clip3.section.chunk.end, clipNextReady.section.chunk.start)) {
             clipNextReady = null;
         }
-        if (iMin >= clip3.speechEndFrame - (clip3.sampleRate / 24)) {
-            i = clip3.section.chunk.end;
-            iMin = 0;
+        if (resumeFrame >= clip3.speechEndFrame - (clip3.sampleRate / 24)) {
+            clipStartOffset = clip3.section.chunk.end;
+            resumeFrame = 0;
             clip = clipNextReady;
             clip2 = null;
         } else {
             clip = clip3;
             clip2 = clipNextReady;
         }
-        return new Resume(this, i, clip, iMin, clip2);
+        return new Resume(this, clipStartOffset, clip, resumeFrame, clip2);
     }
 
-    private boolean onlySpacing(int i, int i2) {
-        if (i2 < i) {
+    private boolean onlySpacing(int startOffset, int endOffset) {
+        if (endOffset < startOffset) {
             return false;
         }
-        while (i < i2) {
-            int iCodePointAt = this.text.codePointAt(i);
-            if (Character.isLetterOrDigit(iCodePointAt)) {
+        while (startOffset < endOffset) {
+            int codePoint = this.text.codePointAt(startOffset);
+            if (Character.isLetterOrDigit(codePoint)) {
                 return false;
             }
-            i += Character.charCount(iCodePointAt);
+            startOffset += Character.charCount(codePoint);
         }
         return true;
     }
@@ -252,10 +228,7 @@ final class LocalPlayback {
         }
     }
 
-    /* JADX INFO: renamed from: lambda$produce$1$com-opedread-LocalPlayback, reason: not valid java name */
-    /* synthetic */ boolean m17lambda$produce$1$comopedreadLocalPlayback() {
-        return this.cancelled;
-    }
+
 
     private void play() {
         try {
@@ -274,7 +247,9 @@ final class LocalPlayback {
                         if (output != null) {
                             drain(output);
                         }
-                        post(new LocalPlayback$$ExternalSyntheticLambda1(this, offset, buffer.failure()));
+                        int finishedAt = offset;
+                        Throwable playbackFailure = buffer.failure();
+                        post(() -> this.notifyPlaybackEnded(finishedAt, playbackFailure));
                         return;
                     }
                     if (output != null && !buffering && playedFrames(output) >= writtenFrames) {
@@ -317,23 +292,22 @@ final class LocalPlayback {
         }
     }
 
-    /* JADX INFO: renamed from: lambda$play$2$com-opedread-LocalPlayback, reason: not valid java name */
-    /* synthetic */ void m13lambda$play$2$comopedreadLocalPlayback(int i, Throwable th) {
-        this.listener.ended(i, th);
+    void notifyPlaybackEnded(int finalOffset, Throwable th) {
+        this.listener.ended(finalOffset, th);
     }
 
-    void reportStarved(int i) {
-        this.listener.starved(i);
+    void reportStarved(int stalledOffset) {
+        this.listener.starved(stalledOffset);
     }
 
-    void reportPlaybackError(int i, Exception exc) {
-        this.listener.ended(i, exc);
+    void reportPlaybackError(int failedOffset, Exception exc) {
+        this.listener.ended(failedOffset, exc);
     }
 
-    private AudioTrack open(int i) throws IOException {
+    private AudioTrack open(int sampleRate) throws IOException {
         AudioTrack audioTrack;
-        long jNow = SpeechTiming.now();
-        int minBufferSize = AudioTrack.getMinBufferSize(i, 4, 2);
+        long openStartedAt = SpeechTiming.now();
+        int minBufferSize = AudioTrack.getMinBufferSize(sampleRate, 4, 2);
         if (minBufferSize <= 0) {
             throw new IOException("设备无法播放此采样率");
         }
@@ -341,42 +315,42 @@ final class LocalPlayback {
             if (this.cancelled) {
                 throw new CancellationException();
             }
-            AudioTrack audioTrackBuild = new AudioTrack.Builder().setAudioAttributes(this.attributes).setAudioFormat(new AudioFormat.Builder().setSampleRate(i).setChannelMask(4).setEncoding(2).build()).setTransferMode(1).setBufferSizeInBytes(Math.max(minBufferSize, (i * 180) / 1000)).build();
+            AudioTrack audioTrackBuild = new AudioTrack.Builder().setAudioAttributes(this.attributes).setAudioFormat(new AudioFormat.Builder().setSampleRate(sampleRate).setChannelMask(4).setEncoding(2).build()).setTransferMode(1).setBufferSizeInBytes(Math.max(minBufferSize, (sampleRate * 180) / 1000)).build();
             this.track = audioTrackBuild;
             if (audioTrackBuild.getState() != 1) {
                 throw new IOException("无法启动音频输出");
             }
             this.track.play();
-            SpeechTiming.since("player_start", jNow, "rate=" + i);
+            SpeechTiming.since("player_start", openStartedAt, "rate=" + sampleRate);
             audioTrack = this.track;
         }
         return audioTrack;
     }
 
-    private void write(AudioTrack audioTrack, Playing playing, boolean z) throws InterruptedException, IOException {
+    private void write(AudioTrack audioTrack, Playing playing, boolean afterGap) throws InterruptedException, IOException {
         LocalVoice.Clip clip = playing.clip;
-        int i = playing.resumeFrame;
+        int frameOffset = playing.resumeFrame;
         synchronized (this.audioLock) {
             if (this.cancelled) {
                 return;
             }
-            this.playing = new Playing(clip, i, this.writtenFrames);
-            int i2 = clip.sampleRate / 12;
-            boolean z2 = true;
-            while (!this.cancelled && i < clip.pcm.length) {
-                int iWrite = audioTrack.write(clip.pcm, i, Math.min(i2, clip.pcm.length - i), 0);
-                if (iWrite < 0) {
-                    throw new IOException("音频输出已中断（" + iWrite + "）");
+            this.playing = new Playing(clip, frameOffset, this.writtenFrames);
+            int framesPerWrite = clip.sampleRate / 12;
+            boolean firstWrite = true;
+            while (!this.cancelled && frameOffset < clip.pcm.length) {
+                int writtenSamples = audioTrack.write(clip.pcm, frameOffset, Math.min(framesPerWrite, clip.pcm.length - frameOffset), 0);
+                if (writtenSamples < 0) {
+                    throw new IOException("音频输出已中断（" + writtenSamples + "）");
                 }
-                if (iWrite == 0) {
+                if (writtenSamples == 0) {
                     Thread.sleep(10L);
                 } else {
-                    i += iWrite;
-                    this.writtenFrames += (long) iWrite;
-                    if (z2) {
-                        SpeechTiming.mark("pcm_write", "offset=" + clip.section.chunk.start + " after_gap=" + z);
+                    frameOffset += writtenSamples;
+                    this.writtenFrames += (long) writtenSamples;
+                    if (firstWrite) {
+                        SpeechTiming.mark("pcm_write", "offset=" + clip.section.chunk.start + " after_gap=" + afterGap);
                         post(() -> reportCurrentClip(clip));
-                        z2 = false;
+                        firstWrite = false;
                     }
                 }
             }
@@ -388,14 +362,14 @@ final class LocalPlayback {
     }
 
     private long playedFrames(AudioTrack audioTrack) {
-        long j = this.writtenFrames;
-        long unsignedLong = ((-4294967296L) & j) | Integer.toUnsignedLong(audioTrack.getPlaybackHeadPosition());
-        return (unsignedLong <= j || j < 4294967296L) ? unsignedLong : unsignedLong - 4294967296L;
+        long framesWritten = this.writtenFrames;
+        long unsignedLong = ((-4294967296L) & framesWritten) | Integer.toUnsignedLong(audioTrack.getPlaybackHeadPosition());
+        return (unsignedLong <= framesWritten || framesWritten < 4294967296L) ? unsignedLong : unsignedLong - 4294967296L;
     }
 
     private void drain(AudioTrack audioTrack) throws InterruptedException {
-        long jElapsedRealtime = SystemClock.elapsedRealtime() + 1600;
-        while (!this.cancelled && playedFrames(audioTrack) < this.writtenFrames && SystemClock.elapsedRealtime() < jElapsedRealtime) {
+        long drainDeadline = SystemClock.elapsedRealtime() + 1600;
+        while (!this.cancelled && playedFrames(audioTrack) < this.writtenFrames && SystemClock.elapsedRealtime() < drainDeadline) {
             Thread.sleep(15L);
         }
     }
@@ -421,27 +395,27 @@ final class LocalPlayback {
             this.ready = new ArrayDeque<>();
         }
 
-        synchronized void awaitCapacity(long j) throws InterruptedException {
-            while (!LocalPlayback.access$800(LocalPlayback.this) && !this.ready.isEmpty()) {
-                boolean zResourceConstrained = LocalPlayback.access$900(LocalPlayback.this).resourceConstrained();
+        synchronized void awaitCapacity(long nextDurationMs) throws InterruptedException {
+            while (!LocalPlayback.this.cancelled && !this.ready.isEmpty()) {
+                boolean zResourceConstrained = LocalPlayback.this.engine.resourceConstrained();
                 if (this.ready.size() < (zResourceConstrained ? 1 : 3)) {
-                    if (this.pendingMs + j <= (zResourceConstrained ? 8000L : LocalPlayback.MAX_PENDING_MS)) {
+                    if (this.pendingMs + nextDurationMs <= (zResourceConstrained ? 8000L : LocalPlayback.MAX_PENDING_MS)) {
                         break;
                     }
                 }
                 wait(200L);
             }
-            if (LocalPlayback.access$800(LocalPlayback.this)) {
+            if (LocalPlayback.this.cancelled) {
                 throw new CancellationException();
             }
         }
 
-        synchronized void addResume(LocalVoice.Clip clip, int i) {
-            add(new Playing(clip, i, 0L));
+        synchronized void addResume(LocalVoice.Clip clip, int resumeFrame) {
+            add(new Playing(clip, resumeFrame, 0L));
         }
 
         synchronized boolean canReuse(LocalVoice.Clip clip) {
-            return !LocalPlayback.access$900(LocalPlayback.this).resourceConstrained() && this.pendingMs + clip.durationMs() <= LocalPlayback.MAX_PENDING_MS;
+            return !LocalPlayback.this.engine.resourceConstrained() && this.pendingMs + clip.durationMs() <= LocalPlayback.MAX_PENDING_MS;
         }
 
         synchronized LocalVoice.Clip nextReady() {
@@ -464,7 +438,7 @@ final class LocalPlayback {
 
         synchronized Playing take() throws InterruptedException {
             Playing playingPollFirst;
-            if (this.ready.isEmpty() && !this.ended && !LocalPlayback.access$800(LocalPlayback.this)) {
+            if (this.ready.isEmpty() && !this.ended && !LocalPlayback.this.cancelled) {
                 wait(45L);
             }
             playingPollFirst = this.ready.pollFirst();

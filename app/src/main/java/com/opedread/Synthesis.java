@@ -4,9 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.util.Base64;
-import com.ibm.icu.impl.number.Padder;
-import com.ibm.icu.impl.units.UnitsData;
-import com.ibm.icu.lang.UCharacter;
 import java.io.DataInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -28,23 +25,23 @@ import javax.crypto.spec.GCMParameterSpec;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/* JADX INFO: loaded from: classes.dex */
 final class Synthesis {
     static final String AUTO = "auto";
     private static final String KEY = "opedread.voice-studio";
     private static final int MAX_AUDIO = 25165824;
     static final String SERVER = "server";
+    static final String DEFAULT_STUDIO_VOICE = "default";
     static final String SYSTEM = "system";
     private final Context context;
     private final AtomicReference<VoiceStudioConnection> openRequest = new AtomicReference<>();
     private static final String[] AUTOMATIC_VOICE_PACKS = {"kokoro-multi-int8", "supertonic3-int8"};
-    private static final String[] KOKORO_FEMALE = "001 002 003 004 005 006 007 008 017 018 019 021 022 023 024 026 027 028 032 036 038 039 040 042 043 044 046 047 048 049 051 059 060 067 070 071 072 073 074 075 076 077 078 079 083 084 085 086 087 088 090 092 093 094 099".split(Padder.FALLBACK_PADDING_STRING);
-    private static final String[] KOKORO_MALE = "009 010 011 012 013 014 015 016 020 025 029 030 031 033 034 035 037 041 045 050 052 053 054 055 056 057 058 061 062 063 064 065 066 068 069 080 081 082 089 091 095 096 097 098 100".split(Padder.FALLBACK_PADDING_STRING);
+    private static final String[] KOKORO_FEMALE = "001 002 003 004 005 006 007 008 017 018 019 021 022 023 024 026 027 028 032 036 038 039 040 042 043 044 046 047 048 049 051 059 060 067 070 071 072 073 074 075 076 077 078 079 083 084 085 086 087 088 090 092 093 094 099".split(" ");
+    private static final String[] KOKORO_MALE = "009 010 011 012 013 014 015 016 020 025 029 030 031 033 034 035 037 041 045 050 052 053 054 055 056 057 058 061 062 063 064 065 066 068 069 080 081 082 089 091 095 096 097 098 100".split(" ");
 
     private static String selectedSource(SharedPreferences sharedPreferences) {
-        String string = sharedPreferences.getString("source", AUTO);
-        if (AUTO.equals(string) || SYSTEM.equals(string) || SERVER.equals(string) || LocalVoice.isLocal(string)) {
-            return string;
+        String source = sharedPreferences.getString("source", AUTO);
+        if (AUTO.equals(source) || SYSTEM.equals(source) || SERVER.equals(source) || LocalVoice.isLocal(source)) {
+            return source;
         }
         sharedPreferences.edit().remove("source").apply();
         return AUTO;
@@ -62,98 +59,98 @@ final class Synthesis {
         return sharedPreferences.getString("language." + book.id, book.language);
     }
 
-    static String source(VoicePacks voicePacks, SharedPreferences sharedPreferences, String str) {
-        String strSelectedSource = selectedSource(sharedPreferences);
-        String language = Locale.forLanguageTag(str).getLanguage();
-        boolean zEquals = "ja".equals(language);
-        if (!AUTO.equals(strSelectedSource) && (!"voicevox".equals(strSelectedSource) || (zEquals && voicePacks.supportsVoiceVox))) {
-            return strSelectedSource;
+    static String source(VoicePacks voicePacks, SharedPreferences sharedPreferences, String languageTag) {
+        String configuredSource = selectedSource(sharedPreferences);
+        String language = Locale.forLanguageTag(languageTag).getLanguage();
+        boolean isJapanese = "ja".equals(language);
+        if (!AUTO.equals(configuredSource) && (!"voicevox".equals(configuredSource) || (isJapanese && voicePacks.supportsVoiceVox))) {
+            return configuredSource;
         }
-        if (zEquals && voicePacks.voiceVox.ready(voicePacks)) {
+        if (isJapanese && voicePacks.voiceVox.ready(voicePacks)) {
             return "voicevox";
         }
-        for (String str2 : AUTOMATIC_VOICE_PACKS) {
-            VoicePacks.Pack packFind = voicePacks.find(str2);
+        for (String packId : AUTOMATIC_VOICE_PACKS) {
+            VoicePacks.Pack packFind = voicePacks.find(packId);
             if (packFind != null && packFind.languages.contains(language) && voicePacks.ready(packFind)) {
-                return str2;
+                return packId;
             }
         }
         return SYSTEM;
     }
 
-    static String sourceLabel(String str) {
-        if (SYSTEM.equals(str)) {
+    static String sourceLabel(String source) {
+        if (SYSTEM.equals(source)) {
             return AppLanguage.text("系统语音");
         }
-        if (SERVER.equals(str)) {
+        if (SERVER.equals(source)) {
             return AppLanguage.text("VoiceStudio · 电脑");
         }
-        if ("kokoro-multi-int8".equals(str)) {
+        if ("kokoro-multi-int8".equals(source)) {
             return "VoiceStudio · Kokoro";
         }
-        if ("supertonic3-int8".equals(str)) {
+        if ("supertonic3-int8".equals(source)) {
             return "VoiceStudio · Supertonic 3";
         }
-        return "voicevox".equals(str) ? "VoiceStudio · VOICEVOX" : AppLanguage.text("VoiceStudio 优先");
+        return "voicevox".equals(source) ? "VoiceStudio · VOICEVOX" : AppLanguage.text("VoiceStudio 优先");
     }
 
-    static String voiceKey(String str, String str2) {
-        return "voice." + str + "." + str2;
+    static String voiceKey(String source, String languageTag) {
+        return "voice." + source + "." + languageTag;
     }
 
-    static String defaultVoice(String str, String str2) {
-        if ("voicevox".equals(str)) {
+    static String defaultVoice(String source, String languageTag) {
+        if ("voicevox".equals(source)) {
             return "2";
         }
-        if ("kokoro-multi-int8".equals(str)) {
-            return str2.startsWith("zh") ? "3" : "0";
+        if ("kokoro-multi-int8".equals(source)) {
+            return languageTag.startsWith("zh") ? "3" : "0";
         }
-        if ("supertonic3-int8".equals(str)) {
+        if ("supertonic3-int8".equals(source)) {
             return "0";
         }
-        return SERVER.equals(str) ? UnitsData.Constants.DEFAULT_USAGE : "";
+        return SERVER.equals(source) ? DEFAULT_STUDIO_VOICE : "";
     }
 
-    static String voice(VoicePacks voicePacks, SharedPreferences sharedPreferences, String str, String str2) {
-        String string = sharedPreferences.getString(voiceKey(str, str2), defaultVoice(str, str2));
-        return "voicevox".equals(str) ? voicePacks.voiceVox.selected(voicePacks, string) : string;
+    static String voice(VoicePacks voicePacks, SharedPreferences sharedPreferences, String source, String languageTag) {
+        String savedVoice = sharedPreferences.getString(voiceKey(source, languageTag), defaultVoice(source, languageTag));
+        return "voicevox".equals(source) ? voicePacks.voiceVox.selected(voicePacks, savedVoice) : savedVoice;
     }
 
     static final class Choice {
         final String name;
         final String value;
 
-        Choice(String str, String str2) {
-            this.value = str;
-            this.name = str2;
+        Choice(String value, String name) {
+            this.value = value;
+            this.name = name;
         }
     }
 
-    static List<Choice> localVoices(String str, String str2) {
+    static List<Choice> localVoices(String source, String languageTag) {
         ArrayList arrayList = new ArrayList();
-        int i = 0;
-        if ("kokoro-multi-int8".equals(str)) {
-            if (str2.startsWith("zh")) {
-                String[] strArr = KOKORO_FEMALE;
-                int length = strArr.length;
-                int i2 = 3;
-                int i3 = 0;
-                while (i3 < length) {
-                    String str3 = strArr[i3];
-                    int i4 = i2 + 1;
-                    arrayList.add(new Choice(Integer.toString(i2), AppLanguage.text("女声 ") + str3));
-                    i3++;
-                    i2 = i4;
+        int voiceIndex = 0;
+        if ("kokoro-multi-int8".equals(source)) {
+            if (languageTag.startsWith("zh")) {
+                String[] femaleVoiceIds = KOKORO_FEMALE;
+                int length = femaleVoiceIds.length;
+                int slot = 3;
+                int femaleIndex = 0;
+                while (femaleIndex < length) {
+                    String femaleVoiceId = femaleVoiceIds[femaleIndex];
+                    int nextFemaleSlot = slot + 1;
+                    arrayList.add(new Choice(Integer.toString(slot), AppLanguage.text("女声 ") + femaleVoiceId));
+                    femaleIndex++;
+                    slot = nextFemaleSlot;
                 }
-                String[] strArr2 = KOKORO_MALE;
-                int length2 = strArr2.length;
-                int i5 = 0;
-                while (i5 < length2) {
-                    String str4 = strArr2[i5];
-                    int i6 = i2 + 1;
-                    arrayList.add(new Choice(Integer.toString(i2), AppLanguage.text("男声 ") + str4));
-                    i5++;
-                    i2 = i6;
+                String[] maleVoiceIds = KOKORO_MALE;
+                int length2 = maleVoiceIds.length;
+                int maleIndex = 0;
+                while (maleIndex < length2) {
+                    String maleVoiceId = maleVoiceIds[maleIndex];
+                    int nextMaleSlot = slot + 1;
+                    arrayList.add(new Choice(Integer.toString(slot), AppLanguage.text("男声 ") + maleVoiceId));
+                    maleIndex++;
+                    slot = nextMaleSlot;
                 }
             } else {
                 arrayList.add(new Choice("0", AppLanguage.text("Maple · 美式英语")));
@@ -161,14 +158,14 @@ final class Synthesis {
                 arrayList.add(new Choice("2", AppLanguage.text("Vale · 英式英语")));
             }
         }
-        if ("supertonic3-int8".equals(str)) {
-            while (i < 10) {
-                String string = Integer.toString(i);
-                StringBuilder sb = new StringBuilder();
-                sb.append(i < 5 ? AppLanguage.text("女声 F") : AppLanguage.text("男声 M"));
-                sb.append((i % 5) + 1);
-                arrayList.add(new Choice(string, sb.toString()));
-                i++;
+        if ("supertonic3-int8".equals(source)) {
+            while (voiceIndex < 10) {
+                String voiceId = Integer.toString(voiceIndex);
+                StringBuilder voiceLabel = new StringBuilder();
+                voiceLabel.append(voiceIndex < 5 ? AppLanguage.text("女声 F") : AppLanguage.text("男声 M"));
+                voiceLabel.append((voiceIndex % 5) + 1);
+                arrayList.add(new Choice(voiceId, voiceLabel.toString()));
+                voiceIndex++;
             }
         }
         return arrayList;
@@ -179,88 +176,88 @@ final class Synthesis {
         final int start;
         final String words;
 
-        Chunk(int i, int i2, String str) {
-            this.start = i;
-            this.end = i2;
-            this.words = str;
+        Chunk(int start, int end, String words) {
+            this.start = start;
+            this.end = end;
+            this.words = words;
         }
     }
 
-    static Chunk next(String str, BookStore.Book book, int i, String str2) {
-        int iMax = Math.max(0, Math.min(i, str.length()));
-        while (iMax < str.length() && (Character.isWhitespace(str.charAt(iMax)) || Character.isSpaceChar(str.charAt(iMax)))) {
-            iMax++;
+    static Chunk next(String text, BookStore.Book book, int offset, String languageTag) {
+        int start = Math.max(0, Math.min(offset, text.length()));
+        while (start < text.length() && (Character.isWhitespace(text.charAt(start)) || Character.isSpaceChar(text.charAt(start)))) {
+            start++;
         }
-        if (iMax >= str.length()) {
+        if (start >= text.length()) {
             return null;
         }
-        int iChapterAt = book.chapterAt(iMax) + 1;
-        int length = iChapterAt == book.chapters.size() ? str.length() : book.chapters.get(iChapterAt).start;
-        Locale localeForLanguageTag = Locale.forLanguageTag(str2);
+        int nextChapterIndex = book.chapterAt(start) + 1;
+        int length = nextChapterIndex == book.chapters.size() ? text.length() : book.chapters.get(nextChapterIndex).start;
+        Locale localeForLanguageTag = Locale.forLanguageTag(languageTag);
         String language = localeForLanguageTag.getLanguage();
-        boolean z = language.equals("zh") || language.equals("ja") || language.equals("ko");
-        int i2 = z ? 105 : UCharacter.UnicodeBlock.MEROITIC_HIEROGLYPHS_ID;
-        int iMin = Math.min(length, iMax + i2 + (z ? 32 : 60));
-        if (iMin < str.length() && Character.isLowSurrogate(str.charAt(iMin))) {
-            iMin--;
+        boolean eastAsian = language.equals("zh") || language.equals("ja") || language.equals("ko");
+        int targetLength = eastAsian ? 105 : 215;
+        int limit = Math.min(length, start + targetLength + (eastAsian ? 32 : 60));
+        if (limit < text.length() && Character.isLowSurrogate(text.charAt(limit))) {
+            limit--;
         }
-        String strSubstring = str.substring(iMax, iMin);
+        String passage = text.substring(start, limit);
         BreakIterator sentenceInstance = BreakIterator.getSentenceInstance(localeForLanguageTag);
-        sentenceInstance.setText(strSubstring);
+        sentenceInstance.setText(passage);
         sentenceInstance.first();
-        int iPreceding = 0;
-        int i3 = 0;
+        int boundary = 0;
+        int cursor = 0;
         while (true) {
             int next = sentenceInstance.next();
-            if (next == -1 || (next == strSubstring.length() && iMin < length)) {
+            if (next == -1 || (next == passage.length() && limit < length)) {
                 break;
             }
-            if (iPreceding == 0) {
-                iPreceding = next;
+            if (boundary == 0) {
+                boundary = next;
             }
-            if (next > i2 && i3 > 0) {
+            if (next > targetLength && cursor > 0) {
                 break;
             }
-            if (next >= i2 || (z && next >= 53)) {
-                i3 = next;
+            if (next >= targetLength || (eastAsian && next >= 53)) {
+                cursor = next;
                 break;
             }
-            i3 = next;
+            cursor = next;
         }
-        if (i3 != 0) {
-            iPreceding = i3;
+        if (cursor != 0) {
+            boundary = cursor;
         }
-        if (iPreceding == 0 || (iMin < length && iPreceding < i2 / 4 && strSubstring.substring(0, iPreceding).trim().isEmpty())) {
-            for (int iMin2 = Math.min(i2, strSubstring.length() - 1); iMin2 > i2 / 3; iMin2--) {
-                char cCharAt = strSubstring.charAt(iMin2);
-                if ("。！？；，：、,;:\n—".indexOf(cCharAt) >= 0 || (!z && Character.isWhitespace(cCharAt))) {
-                    iPreceding = iMin2 + 1;
+        if (boundary == 0 || (limit < length && boundary < targetLength / 4 && passage.substring(0, boundary).trim().isEmpty())) {
+            for (int preferredEnd = Math.min(targetLength, passage.length() - 1); preferredEnd > targetLength / 3; preferredEnd--) {
+                char cCharAt = passage.charAt(preferredEnd);
+                if ("。！？；，：、,;:\n—".indexOf(cCharAt) >= 0 || (!eastAsian && Character.isWhitespace(cCharAt))) {
+                    boundary = preferredEnd + 1;
                     break;
                 }
             }
         }
-        if (iPreceding == 0) {
+        if (boundary == 0) {
             BreakIterator characterInstance = BreakIterator.getCharacterInstance(localeForLanguageTag);
-            characterInstance.setText(strSubstring);
-            iPreceding = characterInstance.preceding(Math.min(strSubstring.length(), i2 + 1));
-            if (iPreceding < 1) {
-                iPreceding = strSubstring.length();
+            characterInstance.setText(passage);
+            boundary = characterInstance.preceding(Math.min(passage.length(), targetLength + 1));
+            if (boundary < 1) {
+                boundary = passage.length();
             }
         }
-        return new Chunk(iMax, iPreceding + iMax, strSubstring.substring(0, iPreceding).trim());
+        return new Chunk(start, boundary + start, passage.substring(0, boundary).trim());
     }
 
-    File makeRemote(String str, String str2, float f, String str3) throws Exception {
+    File makeRemote(String voice, String languageTag, float speed, String words) throws Exception {
         File file = new File(this.context.getCacheDir(), "narration");
         if (!file.isDirectory() && !file.mkdirs()) {
             throw new IOException("无法保存音频");
         }
-        File file2 = new File(file, UUID.randomUUID() + ".wav");
+        File audioFile = new File(file, UUID.randomUUID() + ".wav");
         try {
-            remote(file2, str, str2, f, str3);
-            return file2;
+            remote(audioFile, voice, languageTag, speed, words);
+            return audioFile;
         } catch (Throwable th) {
-            file2.delete();
+            audioFile.delete();
             throw th;
         }
     }
@@ -363,7 +360,7 @@ final class Synthesis {
             JSONObject entry = entries.optJSONObject(index);
             if (entry != null) {
                 String id = entry.optString(voices ? "voice_id" : "id");
-                if (!id.isEmpty() && !id.equals(voices ? UnitsData.Constants.DEFAULT_USAGE : "tts-1")) {
+                if (!id.isEmpty() && !id.equals(voices ? DEFAULT_STUDIO_VOICE : "tts-1")) {
                     choices.add(new Choice(id, entry.optString("name", id)));
                 }
             }

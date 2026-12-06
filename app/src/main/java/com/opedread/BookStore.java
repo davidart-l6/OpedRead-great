@@ -26,7 +26,6 @@ import java.util.concurrent.Executors;
 import org.json.JSONArray;
 import org.json.JSONException;
 
-/* JADX INFO: loaded from: classes.dex */
 final class BookStore extends SQLiteOpenHelper {
     private static BookStore instance;
     private TextTools.ChapterModel chapterModel;
@@ -36,8 +35,8 @@ final class BookStore extends SQLiteOpenHelper {
     static final ExecutorService IO = Executors.newSingleThreadExecutor(task -> new Thread(task, "Library"));
     private static final String[] COLUMNS = {"id", "title", "hash", "text_file", "charset", "lang", "chapters", "length", "position", "opened", "sample"};
 
-    @Override // android.database.sqlite.SQLiteOpenHelper
-    public void onUpgrade(SQLiteDatabase sQLiteDatabase, int i, int i2) {
+    @Override
+    public void onUpgrade(SQLiteDatabase sQLiteDatabase, int oldVersion, int newVersion) {
     }
 
     static synchronized BookStore get(Context context) {
@@ -54,7 +53,7 @@ final class BookStore extends SQLiteOpenHelper {
         setWriteAheadLoggingEnabled(true);
     }
 
-    @Override // android.database.sqlite.SQLiteOpenHelper
+    @Override
     public void onCreate(SQLiteDatabase sQLiteDatabase) {
         sQLiteDatabase.execSQL("CREATE TABLE novels (id INTEGER PRIMARY KEY, title TEXT NOT NULL, hash TEXT UNIQUE NOT NULL, text_file TEXT NOT NULL, charset TEXT NOT NULL, lang TEXT NOT NULL, chapters TEXT NOT NULL, length INTEGER NOT NULL, position INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL, opened INTEGER NOT NULL DEFAULT 0, sample INTEGER NOT NULL DEFAULT 0)");
     }
@@ -92,16 +91,16 @@ final class BookStore extends SQLiteOpenHelper {
 
         int chapterAt(int i) {
             int size = this.chapters.size();
-            int i2 = 0;
-            while (i2 + 1 < size) {
-                int i3 = (i2 + size) >>> 1;
-                if (this.chapters.get(i3).start <= i) {
-                    i2 = i3;
+            int lowerIndex = 0;
+            while (lowerIndex + 1 < size) {
+                int midpoint = (lowerIndex + size) >>> 1;
+                if (this.chapters.get(midpoint).start <= i) {
+                    lowerIndex = midpoint;
                 } else {
-                    size = i3;
+                    size = midpoint;
                 }
             }
-            return i2;
+            return lowerIndex;
         }
     }
 
@@ -131,9 +130,9 @@ final class BookStore extends SQLiteOpenHelper {
         final boolean added;
         final Book book;
 
-        Import(Book book, boolean z) {
+        Import(Book book, boolean added) {
             this.book = book;
-            this.added = z;
+            this.added = added;
         }
     }
 
@@ -250,8 +249,8 @@ final class BookStore extends SQLiteOpenHelper {
         }
     }
 
-    private ContentValues values(TextTools.Decoded decoded, String str) throws IOException {
-        JSONArray jSONArray = new JSONArray();
+    private ContentValues values(TextTools.Decoded decoded, String textFileName) throws IOException {
+        JSONArray entries = new JSONArray();
         List<TextTools.Chapter> listClassify = decoded.chapters;
         if (listClassify == null) {
             TextTools.ChapterModel chapterModel = this.chapterModel;
@@ -262,23 +261,23 @@ final class BookStore extends SQLiteOpenHelper {
             listClassify = chapterModel.classify(decoded.text);
         }
         for (TextTools.Chapter chapter : listClassify) {
-            jSONArray.put(new JSONArray().put(chapter.start).put(chapter.title));
+            entries.put(new JSONArray().put(chapter.start).put(chapter.title));
         }
         ContentValues contentValues = new ContentValues();
-        contentValues.put("text_file", str);
+        contentValues.put("text_file", textFileName);
         contentValues.put("charset", decoded.charset);
         contentValues.put("lang", TextTools.language(decoded.text));
-        contentValues.put("chapters", jSONArray.toString());
+        contentValues.put("chapters", entries.toString());
         contentValues.put("length", Integer.valueOf(decoded.text.length()));
         return contentValues;
     }
 
-    private static List<TextTools.Chapter> chapters(String str) {
+    private static List<TextTools.Chapter> chapters(String serializedChapters) {
         List<TextTools.Chapter> arrayList = new ArrayList<>();
         try {
-            JSONArray jSONArray = new JSONArray(str);
-            for (int i = 0; i < jSONArray.length(); i++) {
-                JSONArray jSONArray2 = jSONArray.getJSONArray(i);
+            JSONArray entries = new JSONArray(serializedChapters);
+            for (int index = 0; index < entries.length(); index++) {
+                JSONArray jSONArray2 = entries.getJSONArray(index);
                 arrayList.add(new TextTools.Chapter(jSONArray2.getInt(0), jSONArray2.getString(1)));
             }
         } catch (JSONException unused) {
@@ -306,21 +305,21 @@ final class BookStore extends SQLiteOpenHelper {
         new File(this.folder, book.textFile).delete();
     }
 
-    private static String title(String str) {
-        String lowerCase = str.toLowerCase(Locale.ROOT);
-        int iLastIndexOf = str.lastIndexOf(46);
+    private static String title(String filename) {
+        String lowerCase = filename.toLowerCase(Locale.ROOT);
+        int iLastIndexOf = filename.lastIndexOf(46);
         if (lowerCase.endsWith(".txt") || lowerCase.endsWith(".text")) {
-            str = str.substring(0, iLastIndexOf);
+            filename = filename.substring(0, iLastIndexOf);
         }
-        String strTrim = str.replaceAll("[\\p{Cc}]", "").trim();
+        String strTrim = filename.replaceAll("[\\p{Cc}]", "").trim();
         if (strTrim.codePointCount(0, strTrim.length()) > 160) {
             strTrim = strTrim.substring(0, strTrim.offsetByCodePoints(0, 160));
         }
         return strTrim.isEmpty() ? AppLanguage.text("未命名小说") : strTrim;
     }
 
-    static int percent(int i, int i2) {
-        return (int) Math.min(100L, (((long) i) * 100) / ((long) Math.max(1, i2)));
+    static int percent(int offset, int totalCharacters) {
+        return (int) Math.min(100L, (((long) offset) * 100) / ((long) Math.max(1, totalCharacters)));
     }
 
     static byte[] read(InputStream input, int limit) throws IOException {
@@ -370,16 +369,16 @@ final class BookStore extends SQLiteOpenHelper {
         }
     }
 
-    static String hex(byte[] bArr) {
-        StringBuilder sb = new StringBuilder(bArr.length * 2);
-        for (byte b : bArr) {
-            sb.append(Character.forDigit((b >>> 4) & 15, 16));
-            sb.append(Character.forDigit(b & 15, 16));
+    static String hex(byte[] bytes) {
+        StringBuilder textBuilder = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) {
+            textBuilder.append(Character.forDigit((b >>> 4) & 15, 16));
+            textBuilder.append(Character.forDigit(b & 15, 16));
         }
-        return sb.toString();
+        return textBuilder.toString();
     }
 
-    static String hash(byte[] bArr) {
-        return hex(sha256().digest(bArr));
+    static String hash(byte[] bytes) {
+        return hex(sha256().digest(bytes));
     }
 }

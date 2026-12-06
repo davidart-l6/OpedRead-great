@@ -16,19 +16,18 @@ import java.util.zip.GZIPInputStream;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/* JADX INFO: loaded from: classes.dex */
 final class VoiceVoxDictionary {
     private static final String DIRECTORY = "open_jtalk_dic_utf_8-1.11";
     private static final int TAR_BLOCK = 512;
     final long extractedBytes;
     private final Map<String, Long> files = new LinkedHashMap();
 
-    VoiceVoxDictionary(JSONObject jSONObject) throws JSONException {
-        Iterator<String> itKeys = jSONObject.keys();
+    VoiceVoxDictionary(JSONObject metadata) throws JSONException {
+        Iterator<String> itKeys = metadata.keys();
         long j = 0;
         while (itKeys.hasNext()) {
             String next = itKeys.next();
-            long j2 = jSONObject.getLong(next);
+            long j2 = metadata.getLong(next);
             if (!next.matches("[A-Za-z0-9.-]+") || next.equals(".") || next.equals("..") || j2 <= 0) {
                 throw new JSONException("Invalid Open JTalk dictionary manifest");
             }
@@ -54,9 +53,9 @@ final class VoiceVoxDictionary {
 
     void remove(File file) {
         File fileDirectory = directory(file);
-        for (String str : this.files.keySet()) {
-            new File(fileDirectory, str).delete();
-            new File(fileDirectory, str + ".partial").delete();
+        for (String filename : this.files.keySet()) {
+            new File(fileDirectory, filename).delete();
+            new File(fileDirectory, filename + ".partial").delete();
         }
         fileDirectory.delete();
     }
@@ -71,22 +70,22 @@ final class VoiceVoxDictionary {
         try {
             DataInputStream dataInputStream = new DataInputStream(new BufferedInputStream(new GZIPInputStream(new FileInputStream(file2)), 65536));
             try {
-                byte[] bArr = new byte[512];
+                byte[] bytes = new byte[512];
                 byte[] bArr2 = new byte[65536];
                 while (!booleanSupplier.getAsBoolean()) {
-                    dataInputStream.readFully(bArr);
-                    String strField = field(bArr, 0, 100);
+                    dataInputStream.readFully(bytes);
+                    String strField = field(bytes, 0, 100);
                     if (!strField.isEmpty()) {
-                        if (!"open_jtalk_dic_utf_8-1.11/".equals(strField) || bArr[156] != 53) {
+                        if (!"open_jtalk_dic_utf_8-1.11/".equals(strField) || bytes[156] != 53) {
                             String strSubstring = strField.startsWith("open_jtalk_dic_utf_8-1.11/") ? strField.substring(26) : "";
                             Long l = this.files.get(strSubstring);
-                            long j = Long.parseLong(field(bArr, 124, 12).trim(), 8);
-                            if (l == null || j != l.longValue() || !hashSet.add(strSubstring) || ((b = bArr[156]) != 0 && b != 48)) {
+                            long j = Long.parseLong(field(bytes, 124, 12).trim(), 8);
+                            if (l == null || j != l.longValue() || !hashSet.add(strSubstring) || ((b = bytes[156]) != 0 && b != 48)) {
                                 throw new IOException("日语字典文件校验失败");
                             }
                             BooleanSupplier booleanSupplier2 = booleanSupplier;
                             write(dataInputStream, bArr2, j, new File(fileDirectory, strSubstring), booleanSupplier2);
-                            dataInputStream.readFully(bArr, 0, (int) ((512 - (j % 512)) % 512));
+                            dataInputStream.readFully(bytes, 0, (int) ((512 - (j % 512)) % 512));
                             booleanSupplier = booleanSupplier2;
                         }
                     } else {
@@ -112,38 +111,38 @@ final class VoiceVoxDictionary {
         }
     }
 
-    private static String field(byte[] bArr, int i, int i2) {
-        int i3 = i;
-        while (i3 < i + i2 && bArr[i3] != 0) {
-            i3++;
+    private static String field(byte[] bytes, int offset, int fieldLength) {
+        int fieldEnd = offset;
+        while (fieldEnd < offset + fieldLength && bytes[fieldEnd] != 0) {
+            fieldEnd++;
         }
-        return new String(bArr, i, i3 - i, StandardCharsets.US_ASCII);
+        return new String(bytes, offset, fieldEnd - offset, StandardCharsets.US_ASCII);
     }
 
-    private static void write(DataInputStream dataInputStream, byte[] bArr, long j, File file, BooleanSupplier booleanSupplier) throws IOException {
+    private static void write(DataInputStream dataInputStream, byte[] buffer, long j, File file, BooleanSupplier booleanSupplier) throws IOException {
         File file2 = new File(file.getParentFile(), file.getName() + ".partial");
         try {
-            FileOutputStream fileOutputStream = new FileOutputStream(file2);
+            FileOutputStream output = new FileOutputStream(file2);
             while (j > 0) {
                 try {
                     if (booleanSupplier.getAsBoolean()) {
                         throw new IOException("已暂停");
                     }
-                    int iMin = (int) Math.min(bArr.length, j);
-                    dataInputStream.readFully(bArr, 0, iMin);
-                    fileOutputStream.write(bArr, 0, iMin);
+                    int iMin = (int) Math.min(buffer.length, j);
+                    dataInputStream.readFully(buffer, 0, iMin);
+                    output.write(buffer, 0, iMin);
                     j -= (long) iMin;
                 } catch (Throwable th) {
                     try {
-                        fileOutputStream.close();
+                        output.close();
                     } catch (Throwable th2) {
                         th.addSuppressed(th2);
                     }
                     throw th;
                 }
             }
-            fileOutputStream.getFD().sync();
-            fileOutputStream.close();
+            output.getFD().sync();
+            output.close();
             if (!file2.renameTo(file)) {
                 throw new IOException("无法保存日语字典");
             }

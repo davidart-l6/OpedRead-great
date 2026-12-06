@@ -14,7 +14,6 @@ import android.widget.TextView;
 import java.util.Objects;
 import kotlin.jvm.internal.IntCompanionObject;
 
-/* JADX INFO: loaded from: classes.dex */
 final class Sheet {
     final LinearLayout body;
     Runnable cleanup = () -> {};
@@ -23,7 +22,7 @@ final class Sheet {
     final ScrollView scroll;
     final Ui ui;
 
-    Sheet(Context context, Ui ui, String str) {
+    Sheet(Context context, Ui ui, String title) {
         this.ui = ui;
         Dialog dialog = new Dialog(context);
         this.dialog = dialog;
@@ -44,26 +43,26 @@ final class Sheet {
         linearLayoutColumn.addView(view, layoutParams);
         LinearLayout linearLayoutRow = ui.row();
         ui.padding(linearLayoutRow, 22.0f, 4.0f, 14.0f, 2.0f);
-        TextView textViewText = ui.text(str, 22.0f, ui.paint.ink, true);
+        TextView textViewText = ui.text(title, 22.0f, ui.paint.ink, true);
         ui.heading(textViewText);
         linearLayoutRow.addView(textViewText, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        String str2 = AppLanguage.text("关闭") + str;
+        String closeLabel = AppLanguage.text("关闭") + title;
         int i = ui.paint.muted;
-        int i2 = ui.paint.canvas;
+        int closeBackground = ui.paint.canvas;
         Objects.requireNonNull(dialog);
-        linearLayoutRow.addView(ui.button("close", str2, i, i2, () -> dialog.dismiss()));
-        linearLayoutRow.setOnTouchListener(new AnonymousClass1(ui));
+        linearLayoutRow.addView(ui.button("close", closeLabel, i, closeBackground, () -> dialog.dismiss()));
+        linearLayoutRow.setOnTouchListener(new DismissGesture(ui));
         linearLayoutColumn.addView(linearLayoutRow, ui.line(-2));
-        AnonymousClass2 anonymousClass2 = new AnonymousClass2(context, context);
-        this.scroll = anonymousClass2;
-        anonymousClass2.setFillViewport(false);
-        anonymousClass2.setVerticalScrollBarEnabled(false);
-        anonymousClass2.setClipToPadding(false);
+        SheetScrollView scrollView = new SheetScrollView(context, context);
+        this.scroll = scrollView;
+        scrollView.setFillViewport(false);
+        scrollView.setVerticalScrollBarEnabled(false);
+        scrollView.setClipToPadding(false);
         LinearLayout linearLayoutColumn2 = ui.column();
         this.body = linearLayoutColumn2;
         ui.padding(linearLayoutColumn2, 20.0f, 4.0f, 20.0f, 10.0f);
-        anonymousClass2.addView(linearLayoutColumn2, new FrameLayout.LayoutParams(-1, -2));
-        linearLayoutColumn.addView(anonymousClass2, new LinearLayout.LayoutParams(-1, -2, 1.0f));
+        scrollView.addView(linearLayoutColumn2, new FrameLayout.LayoutParams(-1, -2));
+        linearLayoutColumn.addView(scrollView, new LinearLayout.LayoutParams(-1, -2, 1.0f));
         dialog.setContentView(linearLayoutColumn);
         Window window = dialog.getWindow();
         if (window != null) {
@@ -75,16 +74,15 @@ final class Sheet {
         }
     }
 
-    /* JADX INFO: renamed from: com.opedread.Sheet$1, reason: invalid class name */
-    class AnonymousClass1 implements View.OnTouchListener {
+    class DismissGesture implements View.OnTouchListener {
         float start;
-        final /* synthetic */ Ui val$ui;
+        final Ui ui;
 
-        AnonymousClass1(Ui ui) {
-            this.val$ui = ui;
+        DismissGesture(Ui ui) {
+            this.ui = ui;
         }
 
-        @Override // android.view.View.OnTouchListener
+        @Override
         public boolean onTouch(View view, MotionEvent motionEvent) {
             if (motionEvent.getActionMasked() == 0) {
                 this.start = motionEvent.getRawY();
@@ -94,7 +92,7 @@ final class Sheet {
                 Sheet.this.outer.setTranslationY(0.72f * fMax);
             }
             if (motionEvent.getActionMasked() == 1) {
-                if (fMax > this.val$ui.d(45.0f)) {
+                if (fMax > this.ui.d(45.0f)) {
                     Sheet.this.dialog.dismiss();
                 } else {
                     reset();
@@ -115,24 +113,22 @@ final class Sheet {
         }
     }
 
-    /* JADX INFO: renamed from: com.opedread.Sheet$2, reason: invalid class name */
-    class AnonymousClass2 extends ScrollView {
-        final /* synthetic */ Context val$context;
+    class SheetScrollView extends ScrollView {
+        final Context context;
 
-        /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
-        AnonymousClass2(Context context, Context context2) {
+        SheetScrollView(Context context, Context context2) {
             super(context);
-            this.val$context = context2;
+            this.context = context2;
         }
 
-        @Override // android.widget.ScrollView, android.widget.FrameLayout, android.view.View
-        protected void onMeasure(int i, int i2) {
-            int iRound = Math.round(this.val$context.getResources().getDisplayMetrics().heightPixels * 0.63f);
-            int size = View.MeasureSpec.getSize(i2);
-            if (View.MeasureSpec.getMode(i2) != 0 && size > 0) {
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int iRound = Math.round(this.context.getResources().getDisplayMetrics().heightPixels * 0.63f);
+            int size = View.MeasureSpec.getSize(heightMeasureSpec);
+            if (View.MeasureSpec.getMode(heightMeasureSpec) != 0 && size > 0) {
                 iRound = Math.min(iRound, size);
             }
-            super.onMeasure(i, View.MeasureSpec.makeMeasureSpec(iRound, IntCompanionObject.MIN_VALUE));
+            super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(iRound, IntCompanionObject.MIN_VALUE));
         }
     }
 

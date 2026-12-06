@@ -8,7 +8,6 @@ import android.os.Build;
 import android.os.PowerManager;
 import android.os.Process;
 import android.util.Log;
-import com.ibm.icu.lang.UCharacter;
 import com.ibm.icu.text.Transliterator;
 import com.k2fsa.sherpa.onnx.GeneratedAudio;
 import com.k2fsa.sherpa.onnx.GenerationConfig;
@@ -30,7 +29,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import kotlin.jvm.functions.Function1;
 
-/* JADX INFO: loaded from: classes.dex */
 final class LocalVoice implements ComponentCallbacks2 {
     private static final int IDLE_SECONDS = 150;
     private static final float KOKORO_SILENCE = 0.62f;
@@ -50,20 +48,14 @@ final class LocalVoice implements ComponentCallbacks2 {
     private ScheduledFuture<?> warming;
     private final ScheduledThreadPoolExecutor worker;
 
-    public static /* synthetic */ void $r8$lambda$6f9lufhrLGItH2F5RVdphrFq5wM(LocalVoice localVoice) {
-        localVoice.release();
+
+
+    private static boolean needsChineseNormalizer(String source, String languageCode) {
+        boolean isMandarin = "zh".equals(languageCode);
+        return !isMandarin ? isMandarin : "kokoro-multi-int8".equals(source);
     }
 
-    public static /* synthetic */ Transliterator $r8$lambda$oE8dDsCOhRoKhHEIUTw3Phk87WI() {
-        return newNormalizer();
-    }
-
-    private static boolean needsChineseNormalizer(String str, String str2) {
-        boolean zEquals = "zh".equals(str2);
-        return !zEquals ? zEquals : "kokoro-multi-int8".equals(str);
-    }
-
-    @Override // android.content.ComponentCallbacks
+    @Override
     public void onConfigurationChanged(Configuration configuration) {
     }
 
@@ -89,8 +81,8 @@ final class LocalVoice implements ComponentCallbacks2 {
         return instance;
     }
 
-    static boolean isLocal(String str) {
-        return "kokoro-multi-int8".equals(str) || "supertonic3-int8".equals(str) || "voicevox".equals(str);
+    static boolean isLocal(String source) {
+        return "kokoro-multi-int8".equals(source) || "supertonic3-int8".equals(source) || "voicevox".equals(source);
     }
 
     private LocalVoice(Context context) {
@@ -123,32 +115,32 @@ final class LocalVoice implements ComponentCallbacks2 {
         return !memoryInfo.lowMemory && memoryInfo.totalMem >= PREWARM_RAM_BYTES && memoryInfo.availMem > Math.max(720000000L, memoryInfo.threshold * 2);
     }
 
-    synchronized void warm(String str, String str2, String str3) {
+    synchronized void warm(String source, String languageTag, String voice) {
         cancelWarm();
-        if (isLocal(str) && mayPreload()) {
-            this.warming = this.worker.schedule(() -> warmModel(str, str2, str3), 230L, TimeUnit.MILLISECONDS);
+        if (isLocal(source) && mayPreload()) {
+            this.warming = this.worker.schedule(() -> warmModel(source, languageTag, voice), 230L, TimeUnit.MILLISECONDS);
         }
     }
 
-    void warmModel(String str, String str2, String str3) {
+    void warmModel(String source, String languageTag, String voice) {
         try {
             if (mayPreload()) {
                 try {
-                    boolean zNeedsChineseNormalizer = needsChineseNormalizer(str, languageCode(str2));
-                    if (zNeedsChineseNormalizer) {
+                    boolean normalizeChinese = needsChineseNormalizer(source, languageCode(languageTag));
+                    if (normalizeChinese) {
                         warmNormalizer();
                     }
                     synchronized (this.packs.modelFiles) {
-                        if ("voicevox".equals(str)) {
+                        if ("voicevox".equals(source)) {
                             if (this.engine != null) {
                                 releaseEngine();
                             }
-                            this.voiceVox.warm(str3, inferenceThreads());
+                            this.voiceVox.warm(voice, inferenceThreads());
                         } else {
-                            load(str, str2);
+                            load(source, languageTag);
                         }
                     }
-                    if (zNeedsChineseNormalizer) {
+                    if (normalizeChinese) {
                         prepareNormalizer();
                     }
                     renewExpiry();
@@ -194,19 +186,19 @@ final class LocalVoice implements ComponentCallbacks2 {
         if (scheduledFuture != null) {
             scheduledFuture.cancel(false);
         }
-        this.expiry = this.worker.schedule(new LocalVoice$$ExternalSyntheticLambda0(this), resourceConstrained() ? 40L : 150L, TimeUnit.SECONDS);
+        this.expiry = this.worker.schedule(() -> this.release(), resourceConstrained() ? 40L : 150L, TimeUnit.SECONDS);
     }
 
-    @Override // android.content.ComponentCallbacks2
-    public void onTrimMemory(int i) {
-        if (i == 20) {
+    @Override
+    public void onTrimMemory(int level) {
+        if (level == 20) {
             cancelWarm();
-        } else if (i >= 10) {
+        } else if (level >= 10) {
             discardingWhenIdle();
         }
     }
 
-    @Override // android.content.ComponentCallbacks
+    @Override
     public void onLowMemory() {
         discardingWhenIdle();
     }
@@ -217,19 +209,19 @@ final class LocalVoice implements ComponentCallbacks2 {
         if (scheduledFuture != null) {
             scheduledFuture.cancel(false);
         }
-        this.expiry = this.worker.schedule(new LocalVoice$$ExternalSyntheticLambda0(this), 0L, TimeUnit.MILLISECONDS);
+        this.expiry = this.worker.schedule(() -> this.release(), 0L, TimeUnit.MILLISECONDS);
     }
 
-    void packRemoved(String str) {
-        this.worker.execute(() -> unloadRemovedPack(str));
+    void packRemoved(String packId) {
+        this.worker.execute(() -> unloadRemovedPack(packId));
     }
 
-    void unloadRemovedPack(String str) {
-        if (VoiceVoxCatalog.isPack(str)) {
+    void unloadRemovedPack(String packId) {
+        if (VoiceVoxCatalog.isPack(packId)) {
             this.voiceVox.release();
             return;
         }
-        if (this.identity.startsWith(str + ":")) {
+        if (this.identity.startsWith(packId + ":")) {
             release();
         }
     }
@@ -244,11 +236,11 @@ final class LocalVoice implements ComponentCallbacks2 {
         final NarrationText.Section section;
         final int speechEndFrame;
 
-        Clip(NarrationText.Section section, short[] sArr, int i, int i2) {
+        Clip(NarrationText.Section section, short[] sArr, int sampleRate, int speechEndFrame) {
             this.section = section;
             this.pcm = sArr;
-            this.sampleRate = i;
-            this.speechEndFrame = i2;
+            this.sampleRate = sampleRate;
+            this.speechEndFrame = speechEndFrame;
         }
 
         long durationMs() {
@@ -256,72 +248,72 @@ final class LocalVoice implements ComponentCallbacks2 {
         }
     }
 
-    Clip render(String str, String str2, String str3, float f, NarrationText.Section section, VoiceVoxEngine.Tuning tuning, BooleanSupplier booleanSupplier) throws IOException {
-        VoicePacks voicePacks = this.packs;
-        synchronized (voicePacks.modelFiles) {
-            Clip clipTake = LocalOpening.take(voicePacks, str, str2, str3, f, section);
+    Clip render(String source, String voice, String languageTag, float speed, NarrationText.Section section, VoiceVoxEngine.Tuning tuning, BooleanSupplier booleanSupplier) throws IOException {
+        VoicePacks packsSnapshot = this.packs;
+        synchronized (packsSnapshot.modelFiles) {
+            Clip clipTake = LocalOpening.take(packsSnapshot, source, voice, languageTag, speed, section);
             if (clipTake != null) {
                 checkCancellation(booleanSupplier);
                 return clipTake;
             }
-            if ("voicevox".equals(str)) {
+            if ("voicevox".equals(source)) {
                 checkCancellation(booleanSupplier);
                 if (this.engine != null) {
                     releaseEngine();
                 }
-                float[] fArrRender = this.voiceVox.render(str2, inferenceThreads(), section, f, tuning, booleanSupplier);
+                float[] samples = this.voiceVox.render(voice, inferenceThreads(), section, speed, tuning, booleanSupplier);
                 checkCancellation(booleanSupplier);
-                return toPcm(fArrRender, 24000, section);
+                return toPcm(samples, 24000, section);
             }
-            return renderLocked(str, str2, str3, f, section, booleanSupplier);
+            return renderLocked(source, voice, languageTag, speed, section, booleanSupplier);
         }
     }
 
     private int inferenceThreads() {
-        int iAvailableProcessors = Runtime.getRuntime().availableProcessors();
-        if (resourceConstrained() || iAvailableProcessors < 4) {
+        int availableCores = Runtime.getRuntime().availableProcessors();
+        if (resourceConstrained() || availableCores < 4) {
             return 1;
         }
-        return Math.min(3, Math.max(2, iAvailableProcessors / 2));
+        return Math.min(3, Math.max(2, availableCores / 2));
     }
 
-    private Clip renderLocked(String str, String str2, String str3, float f, NarrationText.Section section, BooleanSupplier booleanSupplier) throws IOException {
+    private Clip renderLocked(String source, String voice, String languageTag, float f, NarrationText.Section section, BooleanSupplier booleanSupplier) throws IOException {
         checkCancellation(booleanSupplier);
-        String strLanguageCode = languageCode(str3);
-        boolean zNeedsChineseNormalizer = needsChineseNormalizer(str, strLanguageCode);
-        if (zNeedsChineseNormalizer) {
+        String strLanguageCode = languageCode(languageTag);
+        boolean normalizeChinese = needsChineseNormalizer(source, strLanguageCode);
+        if (normalizeChinese) {
             warmNormalizer();
         }
-        OfflineTts offlineTtsLoad = load(str, str3);
+        OfflineTts offlineTtsLoad = load(source, languageTag);
         checkCancellation(booleanSupplier);
-        long jNow = SpeechTiming.now();
+        long normalizeStartedAt = SpeechTiming.now();
         GenerationConfig generationConfig = new GenerationConfig();
         generationConfig.setSpeed(section.speed(f));
-        generationConfig.setSid(Math.max(0, Math.min(Integer.parseInt(str2), offlineTtsLoad.numSpeakers() - 1)));
-        generationConfig.setSilenceScale(silenceScale(str));
-        if ("supertonic3-int8".equals(str)) {
+        generationConfig.setSid(Math.max(0, Math.min(Integer.parseInt(voice), offlineTtsLoad.numSpeakers() - 1)));
+        generationConfig.setSilenceScale(silenceScale(source));
+        if ("supertonic3-int8".equals(source)) {
             generationConfig.setNumSteps(5);
             generationConfig.setExtra(Collections.singletonMap("lang", strLanguageCode));
         }
-        String strTransliterate = section.chunk.words;
-        if (zNeedsChineseNormalizer) {
+        String words = section.chunk.words;
+        if (normalizeChinese) {
             prepareNormalizer();
-            strTransliterate = this.simplifiedChinese.transliterate(strTransliterate);
+            words = this.simplifiedChinese.transliterate(words);
         }
-        SpeechTiming.since("text_preprocess", jNow, "chars=" + strTransliterate.length() + " tone=" + section.tone + " sid=" + generationConfig.getSid());
+        SpeechTiming.since("text_preprocess", normalizeStartedAt, "chars=" + words.length() + " tone=" + section.tone + " sid=" + generationConfig.getSid());
         checkCancellation(booleanSupplier);
-        long jNow2 = SpeechTiming.now();
-        GeneratedAudio generatedAudioGenerateWithConfigAndCallback = offlineTtsLoad.generateWithConfigAndCallback(strTransliterate, generationConfig, new StopAtBoundary(booleanSupplier));
+        long generateStartedAt = SpeechTiming.now();
+        GeneratedAudio generatedAudioGenerateWithConfigAndCallback = offlineTtsLoad.generateWithConfigAndCallback(words, generationConfig, new StopAtBoundary(booleanSupplier));
         float[] samples = generatedAudioGenerateWithConfigAndCallback.getSamples();
         int sampleRate = generatedAudioGenerateWithConfigAndCallback.getSampleRate();
-        SpeechTiming.since("native_infer", jNow2, "chars=" + strTransliterate.length() + " rate=" + sampleRate + " frames=" + samples.length + " cancelled=" + booleanSupplier.getAsBoolean());
+        SpeechTiming.since("native_infer", generateStartedAt, "chars=" + words.length() + " rate=" + sampleRate + " frames=" + samples.length + " cancelled=" + booleanSupplier.getAsBoolean());
         checkCancellation(booleanSupplier);
         if (samples.length == 0 || sampleRate < 8000) {
             throw new IOException("这一段没有生成声音");
         }
-        long jNow3 = SpeechTiming.now();
+        long pcmStartedAt = SpeechTiming.now();
         Clip pcm = toPcm(samples, sampleRate, section);
-        SpeechTiming.since("pcm_prepare", jNow3, "frames=" + pcm.pcm.length + " pause_ms=" + section.pauseMs);
+        SpeechTiming.since("pcm_prepare", pcmStartedAt, "frames=" + pcm.pcm.length + " pause_ms=" + section.pauseMs);
         return pcm;
     }
 
@@ -334,80 +326,75 @@ final class LocalVoice implements ComponentCallbacks2 {
     public static final class StopAtBoundary implements Function1<float[], Integer> {
         private final BooleanSupplier cancelled;
 
-        @Override // kotlin.jvm.functions.Function1
-        public /* bridge */ /* synthetic */ Integer invoke(float[] fArr) {
-            return invoke2(fArr);
+        StopAtBoundary(BooleanSupplier cancelled) {
+            this.cancelled = cancelled;
         }
 
-        StopAtBoundary(BooleanSupplier booleanSupplier) {
-            this.cancelled = booleanSupplier;
-        }
-
-        /* JADX INFO: renamed from: invoke, reason: avoid collision after fix types in other method */
-        public Integer invoke2(float[] fArr) {
-            return Integer.valueOf(!this.cancelled.getAsBoolean() ? 1 : 0);
+        @Override
+        public Integer invoke(float[] samples) {
+            return cancelled.getAsBoolean() ? 0 : 1;
         }
     }
 
-    private OfflineTts load(String str, String str2) throws IOException {
-        VoicePacks.Pack packFind = this.packs.find(str);
-        String strLanguageCode = languageCode(str2);
+    private OfflineTts load(String source, String languageTag) throws IOException {
+        VoicePacks.Pack packFind = this.packs.find(source);
+        String strLanguageCode = languageCode(languageTag);
         if (!this.packs.ready(packFind)) {
             throw new IOException("请先下载选中的语音包");
         }
         if (!packFind.languages.contains(strLanguageCode)) {
             throw new IOException("此语音包不支持当前语言");
         }
-        StringBuilder sb = new StringBuilder();
-        sb.append(str);
-        sb.append(":");
-        sb.append(packFind.revision);
-        sb.append(":");
-        sb.append("kokoro-multi-int8".equals(str) ? strLanguageCode : "multi");
-        String string = sb.toString();
-        if (this.engine != null && this.identity.equals(string)) {
-            SpeechTiming.mark("model_reused", "source=" + str);
+        StringBuilder keyBuilder = new StringBuilder();
+        keyBuilder.append(source);
+        keyBuilder.append(":");
+        keyBuilder.append(packFind.revision);
+        keyBuilder.append(":");
+        keyBuilder.append("kokoro-multi-int8".equals(source) ? strLanguageCode : "multi");
+        String engineKey = keyBuilder.toString();
+        if (this.engine != null && this.identity.equals(engineKey)) {
+            SpeechTiming.mark("model_reused", "source=" + source);
             return this.engine;
         }
         releaseEngine();
-        long jNow = SpeechTiming.now();
-        File filePath = this.packs.path(packFind);
+        long loadStartedAt = SpeechTiming.now();
+        File packDirectory = this.packs.path(packFind);
         OfflineTtsModelConfig offlineTtsModelConfig = new OfflineTtsModelConfig();
-        int iInferenceThreads = inferenceThreads();
-        offlineTtsModelConfig.setNumThreads(iInferenceThreads);
+        int threads = inferenceThreads();
+        offlineTtsModelConfig.setNumThreads(threads);
         offlineTtsModelConfig.setProvider(cpuProvider());
         OfflineTtsConfig offlineTtsConfig = new OfflineTtsConfig();
         offlineTtsConfig.setModel(offlineTtsModelConfig);
         offlineTtsConfig.setMaxNumSentences(1);
-        offlineTtsConfig.setSilenceScale(silenceScale(str));
-        if ("kokoro-multi-int8".equals(str)) {
-            offlineTtsModelConfig.getKokoro().setModel(path(filePath, "model.int8.onnx"));
-            offlineTtsModelConfig.getKokoro().setTokens(path(filePath, "tokens.txt"));
-            offlineTtsModelConfig.getKokoro().setVoices(path(filePath, "voices.bin"));
-            offlineTtsModelConfig.getKokoro().setDataDir(path(filePath, "espeak-ng-data"));
-            offlineTtsModelConfig.getKokoro().setLexicon(path(filePath, "lexicon-us-en.txt") + "," + path(filePath, "lexicon-zh.txt"));
+        offlineTtsConfig.setSilenceScale(silenceScale(source));
+        if ("kokoro-multi-int8".equals(source)) {
+            offlineTtsModelConfig.getKokoro().setModel(path(packDirectory, "model.int8.onnx"));
+            offlineTtsModelConfig.getKokoro().setTokens(path(packDirectory, "tokens.txt"));
+            offlineTtsModelConfig.getKokoro().setVoices(path(packDirectory, "voices.bin"));
+            offlineTtsModelConfig.getKokoro().setDataDir(path(packDirectory, "espeak-ng-data"));
+            offlineTtsModelConfig.getKokoro().setLexicon(path(packDirectory, "lexicon-us-en.txt") + "," + path(packDirectory, "lexicon-zh.txt"));
             if (strLanguageCode.equals("zh")) {
-                offlineTtsConfig.setRuleFsts(path(filePath, "date-zh.fst") + "," + path(filePath, "number-zh.fst") + "," + path(filePath, "phone-zh.fst"));
+                offlineTtsConfig.setRuleFsts(path(packDirectory, "date-zh.fst") + "," + path(packDirectory, "number-zh.fst") + "," + path(packDirectory, "phone-zh.fst"));
             }
-        } else if ("supertonic3-int8".equals(str)) {
-            offlineTtsModelConfig.getSupertonic().setDurationPredictor(path(filePath, "duration_predictor.int8.onnx"));
-            offlineTtsModelConfig.getSupertonic().setTextEncoder(path(filePath, "text_encoder.int8.onnx"));
-            offlineTtsModelConfig.getSupertonic().setVectorEstimator(path(filePath, "vector_estimator.int8.onnx"));
-            offlineTtsModelConfig.getSupertonic().setVocoder(path(filePath, "vocoder.int8.onnx"));
-            offlineTtsModelConfig.getSupertonic().setTtsJson(path(filePath, "tts.json"));
-            offlineTtsModelConfig.getSupertonic().setUnicodeIndexer(path(filePath, "unicode_indexer.bin"));
-            offlineTtsModelConfig.getSupertonic().setVoiceStyle(path(filePath, "voice.bin"));
+        } else if ("supertonic3-int8".equals(source)) {
+            offlineTtsModelConfig.getSupertonic().setDurationPredictor(path(packDirectory, "duration_predictor.int8.onnx"));
+            offlineTtsModelConfig.getSupertonic().setTextEncoder(path(packDirectory, "text_encoder.int8.onnx"));
+            offlineTtsModelConfig.getSupertonic().setVectorEstimator(path(packDirectory, "vector_estimator.int8.onnx"));
+            offlineTtsModelConfig.getSupertonic().setVocoder(path(packDirectory, "vocoder.int8.onnx"));
+            offlineTtsModelConfig.getSupertonic().setTtsJson(path(packDirectory, "tts.json"));
+            offlineTtsModelConfig.getSupertonic().setUnicodeIndexer(path(packDirectory, "unicode_indexer.bin"));
+            offlineTtsModelConfig.getSupertonic().setVoiceStyle(path(packDirectory, "voice.bin"));
         }
         this.engine = new OfflineTts(null, offlineTtsConfig);
-        this.identity = string;
-        SpeechTiming.since("model_load", jNow, "source=" + str + " threads=" + iInferenceThreads + " speakers=" + this.engine.numSpeakers());
+        this.identity = engineKey;
+        SpeechTiming.since("model_load", loadStartedAt, "source=" + source + " threads=" + threads + " speakers=" + this.engine.numSpeakers());
         return this.engine;
     }
 
     private String cpuProvider() {
-        String str = this.provider;
-        if (str != null) {
-            return str;
+        String providerName = this.provider;
+        if (providerName != null) {
+            return providerName;
         }
         File file = new File(this.context.getCacheDir(), "narration-onnx.conf");
         try {
@@ -444,7 +431,7 @@ final class LocalVoice implements ComponentCallbacks2 {
 
     private void warmNormalizer() {
         if (this.simplifiedChinese == null && this.normalizerTask == null && !resourceConstrained()) {
-            this.normalizerTask = new FutureTask<>(new LocalVoice$$ExternalSyntheticLambda5());
+            this.normalizerTask = new FutureTask<>(() -> newNormalizer());
             BookStore.IO.execute(this.normalizerTask);
         }
     }
@@ -472,45 +459,46 @@ final class LocalVoice implements ComponentCallbacks2 {
     }
 
     private static Transliterator newNormalizer() {
-        long jNow = SpeechTiming.now();
+        long loadStartedAt = SpeechTiming.now();
         Transliterator transliterator = Transliterator.getInstance("Traditional-Simplified");
-        SpeechTiming.since("normalizer_init", jNow, "lang=zh");
+        SpeechTiming.since("normalizer_init", loadStartedAt, "lang=zh");
         return transliterator;
     }
 
-    private static String languageCode(String str) {
-        return Locale.forLanguageTag(str).getLanguage();
+    private static String languageCode(String languageTag) {
+        return Locale.forLanguageTag(languageTag).getLanguage();
     }
 
-    private static float silenceScale(String str) {
-        if ("kokoro-multi-int8".equals(str)) {
+    private static float silenceScale(String source) {
+        if ("kokoro-multi-int8".equals(source)) {
             return KOKORO_SILENCE;
         }
         return 1.0f;
     }
 
-    private static String path(File file, String str) {
-        return new File(file, str).getAbsolutePath();
+    private static String path(File file, String relativePath) {
+        return new File(file, relativePath).getAbsolutePath();
     }
 
-    private static Clip toPcm(float[] fArr, int i, NarrationText.Section section) {
-        int iMin = Math.min(fArr.length / 4, (i * UCharacter.UnicodeBlock.TAKRI_ID) / 1000);
-        int i2 = 0;
-        while (i2 < iMin && Math.abs(fArr[i2]) < 0.00165f) {
-            i2++;
+    private static Clip toPcm(float[] samples, int sampleRate, NarrationText.Section section) {
+        int leadingScanLimit = Math.min(samples.length / 4, sampleRate * 220 / 1000);
+        int leadingQuietFrames = 0;
+        while (leadingQuietFrames < leadingScanLimit && Math.abs(samples[leadingQuietFrames]) < 0.00165f) {
+            leadingQuietFrames++;
         }
-        int iMax = Math.max(0, i2 - ((i * 26) / 1000));
-        int length = fArr.length;
-        int iMax2 = Math.max(iMax, fArr.length - ((i * 760) / 1000));
-        while (length > iMax2 && Math.abs(fArr[length - 1]) < 0.00165f) {
-            length--;
+        int firstFrame = Math.max(0, leadingQuietFrames - ((sampleRate * 26) / 1000));
+        int speechEnd = samples.length;
+        int trailingScanLimit = Math.max(firstFrame, samples.length - ((sampleRate * 760) / 1000));
+        while (speechEnd > trailingScanLimit && Math.abs(samples[speechEnd - 1]) < 0.00165f) {
+            speechEnd--;
         }
-        int i3 = section.pauseMs;
-        int iMin2 = Math.min(fArr.length, ((Math.max(i3 + 110, UCharacter.UnicodeBlock.ARABIC_EXTENDED_A_ID) * i) / 1000) + length);
-        short[] sArr = new short[Math.max(iMin2, ((i3 * i) / 1000) + length) - iMax];
-        for (int i4 = iMax; i4 < iMin2; i4++) {
-            sArr[i4 - iMax] = (short) (Math.max(-1.0f, Math.min(1.0f, fArr[i4])) * 32767.0f);
+        int retainedTailMs = Math.max(section.pauseMs + 110, 210);
+        int copyEnd = Math.min(samples.length, speechEnd + retainedTailMs * sampleRate / 1000);
+        int paddedEnd = Math.max(copyEnd, speechEnd + section.pauseMs * sampleRate / 1000);
+        short[] pcm = new short[paddedEnd - firstFrame];
+        for (int frame = firstFrame; frame < copyEnd; frame++) {
+            pcm[frame - firstFrame] = (short) (Math.max(-1.0f, Math.min(1.0f, samples[frame])) * 32767.0f);
         }
-        return new Clip(section, sArr, i, Math.max(0, length - iMax));
+        return new Clip(section, pcm, sampleRate, Math.max(0, speechEnd - firstFrame));
     }
 }

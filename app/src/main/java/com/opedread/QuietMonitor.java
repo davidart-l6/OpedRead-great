@@ -14,7 +14,6 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 
-/* JADX INFO: loaded from: classes.dex */
 final class QuietMonitor {
     private volatile boolean active;
     private final AudioManager audio;
@@ -32,11 +31,11 @@ final class QuietMonitor {
         this.unavailable = runnable2;
     }
 
-    void playback(boolean z) {
-        if (this.speaking && !z) {
+    void playback(boolean speaking) {
+        if (this.speaking && !speaking) {
             this.spokenUntil = SystemClock.elapsedRealtime() + 180;
         }
-        this.speaking = z;
+        this.speaking = speaking;
     }
 
     void start() {
@@ -46,11 +45,10 @@ final class QuietMonitor {
         this.active = true;
         int i = this.generation + 1;
         this.generation = i;
-        new Thread(new QuietMonitor$$ExternalSyntheticLambda2(this, i), "Ambient sound level").start();
+        new Thread(() -> this.sampleMicrophone(i), "Ambient sound level").start();
     }
 
-    /* JADX INFO: renamed from: lambda$start$0$com-opedread-QuietMonitor, reason: not valid java name */
-    /* synthetic */ void m134lambda$start$0$comopedreadQuietMonitor(int i) {
+    void sampleMicrophone(int i) {
         sample(i);
     }
 
@@ -115,12 +113,12 @@ final class QuietMonitor {
                         ? -33 : (echoCanceled ? -25 : -20);
                 noisySeconds = Math.max(0, noisySeconds + (level > threshold ? count / (double) rate : -0.16));
                 if (now - started > 1300 && noisySeconds >= 2.2) {
-                    main.post(new QuietMonitor$$ExternalSyntheticLambda0(this, generation));
+                    main.post(() -> this.showNoisePromptIfCurrent(generation));
                     noisySeconds = 0;
                 }
             }
         } catch (RuntimeException failure) {
-            main.post(new QuietMonitor$$ExternalSyntheticLambda1(this, generation));
+            main.post(() -> this.reportMicrophoneUnavailable(generation));
         } finally {
             if (recorder != null) {
                 try {
@@ -136,20 +134,18 @@ final class QuietMonitor {
         }
     }
 
-    /* JADX INFO: renamed from: lambda$sample$1$com-opedread-QuietMonitor, reason: not valid java name */
-    /* synthetic */ void m132lambda$sample$1$comopedreadQuietMonitor(int i) {
-        long jElapsedRealtime = SystemClock.elapsedRealtime();
+    void showNoisePromptIfCurrent(int i) {
+        long nowMillis = SystemClock.elapsedRealtime();
         if (this.active && i == this.generation) {
             long j = this.lastPrompt;
-            if (j == 0 || jElapsedRealtime - j > 120000) {
-                this.lastPrompt = jElapsedRealtime;
+            if (j == 0 || nowMillis - j > 120000) {
+                this.lastPrompt = nowMillis;
                 this.heard.run();
             }
         }
     }
 
-    /* JADX INFO: renamed from: lambda$sample$2$com-opedread-QuietMonitor, reason: not valid java name */
-    /* synthetic */ void m133lambda$sample$2$comopedreadQuietMonitor(int i) {
+    void reportMicrophoneUnavailable(int i) {
         if (this.active && i == this.generation) {
             this.active = false;
             this.unavailable.run();
@@ -167,9 +163,9 @@ final class QuietMonitor {
         } else {
             listAsList = Arrays.asList(this.audio.getDevices(2));
         }
-        Iterator<AudioDeviceInfo> it = listAsList.iterator();
-        while (it.hasNext()) {
-            int type = ((AudioDeviceInfo) it.next()).getType();
+        Iterator<AudioDeviceInfo> listAsListIterator = listAsList.iterator();
+        while (listAsListIterator.hasNext()) {
+            int type = ((AudioDeviceInfo) listAsListIterator.next()).getType();
             if (type == 3 || type == 4 || type == 7 || type == 8 || type == 22 || type == 23 || type == 26) {
                 return true;
             }

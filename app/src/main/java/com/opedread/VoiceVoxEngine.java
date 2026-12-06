@@ -15,7 +15,6 @@ import jp.hiroshiba.voicevoxcore.blocking.OpenJtalk;
 import jp.hiroshiba.voicevoxcore.blocking.Synthesizer;
 import jp.hiroshiba.voicevoxcore.blocking.VoiceModelFile;
 
-/* JADX INFO: loaded from: classes.dex */
 final class VoiceVoxEngine {
     static final String INTONATION = "voicevox.intonation";
     static final String PITCH = "voicevox.pitch";
@@ -33,40 +32,40 @@ final class VoiceVoxEngine {
         final float intonation;
         final float pitch;
 
-        private Tuning(float f, float f2) {
-            this.pitch = f;
-            this.intonation = f2;
+        private Tuning(float pitch, float intonation) {
+            this.pitch = pitch;
+            this.intonation = intonation;
         }
 
         static Tuning read(SharedPreferences sharedPreferences) {
             return of(sharedPreferences.getFloat(VoiceVoxEngine.PITCH, 0.0f), sharedPreferences.getFloat(VoiceVoxEngine.INTONATION, 1.0f));
         }
 
-        static Tuning of(float f, float f2) {
-            return new Tuning(clamp(f, -0.15f, 0.15f, 0.0f), clamp(f2, 0.0f, 2.0f, 1.0f));
+        static Tuning of(float pitch, float intonation) {
+            return new Tuning(clamp(pitch, -0.15f, 0.15f, 0.0f), clamp(intonation, 0.0f, 2.0f, 1.0f));
         }
 
         boolean same(Tuning tuning) {
             return this.pitch == tuning.pitch && this.intonation == tuning.intonation;
         }
 
-        private static float clamp(float f, float f2, float f3, float f4) {
-            return Float.isFinite(f) ? Math.max(f2, Math.min(f3, f)) : f4;
+        private static float clamp(float value, float min, float max, float defaultValue) {
+            return Float.isFinite(value) ? Math.max(min, Math.min(max, value)) : defaultValue;
         }
     }
 
-    VoiceVoxEngine(Context context, VoicePacks voicePacks, boolean z) {
+    VoiceVoxEngine(Context context, VoicePacks packs, boolean compatibility) {
         this.context = context;
-        this.packs = voicePacks;
-        this.compatibility = z;
+        this.packs = packs;
+        this.compatibility = compatibility;
     }
 
     static final class StartupFailure extends IOException {
         final boolean pageSize;
 
-        StartupFailure(boolean z) {
+        StartupFailure(boolean pageSize) {
             super("VOICEVOX 运行库启动失败，请重试或切换语音");
-            this.pageSize = z;
+            this.pageSize = pageSize;
         }
     }
 
@@ -83,7 +82,7 @@ final class VoiceVoxEngine {
             SpeechTiming.mark("model_reused", "source=voicevox");
             return style;
         }
-        long jNow = SpeechTiming.now();
+        long startedAt = SpeechTiming.now();
         try {
             unloadModel();
             if (this.synthesizer == null || this.threads != i) {
@@ -95,11 +94,11 @@ final class VoiceVoxEngine {
                 this.loadedModel = voiceModelFile.id;
                 this.loadedPack = style.pack;
                 voiceModelFile.close();
-                StringBuilder sb = new StringBuilder("source=voicevox threads=");
-                sb.append(this.threads);
-                sb.append(" runtime=");
-                sb.append(this.compatibility ? "1.17.3" : Onnxruntime.LIB_RECOMMENDED_VERSION);
-                SpeechTiming.since("model_load", jNow, sb.toString());
+                StringBuilder textBuilder = new StringBuilder("source=voicevox threads=");
+                textBuilder.append(this.threads);
+                textBuilder.append(" runtime=");
+                textBuilder.append(this.compatibility ? "1.17.3" : Onnxruntime.LIB_RECOMMENDED_VERSION);
+                SpeechTiming.since("model_load", startedAt, textBuilder.toString());
                 return style;
             } catch (Throwable th) {
                 try {
@@ -115,10 +114,10 @@ final class VoiceVoxEngine {
         }
     }
 
-    private void startRuntime(VoicePacks.Pack pack, int i) throws StartupFailure {
+    private void startRuntime(VoicePacks.Pack pack, int threads) throws StartupFailure {
         try {
-            this.synthesizer = Synthesizer.builder(Onnxruntime.loadOnce().filename(VoiceVoxRuntime.library(this.context, this.compatibility).getAbsolutePath()).perform(), new OpenJtalk(this.packs.voiceVox.dictionaryData.directory(this.packs.path(pack)).getAbsolutePath())).accelerationMode(AccelerationMode.CPU).cpuNumThreads(i).build();
-            this.threads = i;
+            this.synthesizer = Synthesizer.builder(Onnxruntime.loadOnce().filename(VoiceVoxRuntime.library(this.context, this.compatibility).getAbsolutePath()).perform(), new OpenJtalk(this.packs.voiceVox.dictionaryData.directory(this.packs.path(pack)).getAbsolutePath())).accelerationMode(AccelerationMode.CPU).cpuNumThreads(threads).build();
+            this.threads = threads;
         } catch (IOException | LinkageError | RuntimeException e) {
             release();
             throw new StartupFailure(this.compatibility && pageAlignmentFailure(e));
@@ -137,7 +136,7 @@ final class VoiceVoxEngine {
     }
 
     byte[] render(VoiceVoxCatalog.Style style, String str, float f, String str2, Tuning tuning) throws IOException {
-        long jNow = SpeechTiming.now();
+        long startedAt = SpeechTiming.now();
         try {
             AudioQuery audioQueryCreateAudioQuery = this.synthesizer.createAudioQuery(str, style.id);
             audioQueryCreateAudioQuery.speedScale = f;
@@ -147,7 +146,7 @@ final class VoiceVoxEngine {
             audioQueryCreateAudioQuery.postPhonemeLength = 0.08d;
             audioQueryCreateAudioQuery.outputSamplingRate = RATE;
             audioQueryCreateAudioQuery.outputStereo = false;
-            SpeechTiming.since("text_preprocess", jNow, "source=voicevox sid=" + style.id + " chars=" + str.length() + " tone=" + str2);
+            SpeechTiming.since("text_preprocess", startedAt, "source=voicevox sid=" + style.id + " chars=" + str.length() + " tone=" + str2);
             return this.synthesizer.synthesis(audioQueryCreateAudioQuery, style.id).interrogativeUpspeak(true).perform();
         } catch (LinkageError | RuntimeException unused) {
             throw new IOException("VOICEVOX 无法朗读这一段");
@@ -174,42 +173,48 @@ final class VoiceVoxEngine {
         }
     }
 
-    static float[] decodeWave(byte[] bArr) throws IOException {
-        ByteBuffer byteBufferOrder = ByteBuffer.wrap(bArr).order(ByteOrder.LITTLE_ENDIAN);
-        if (byteBufferOrder.remaining() < 12 || byteBufferOrder.getInt() != 1179011410) {
+    static float[] decodeWave(byte[] bytes) throws IOException {
+        // RIFF chunk names are read as four little-endian bytes.
+        final int riff = 0x46464952;
+        final int wave = 0x45564157;
+        final int format = 0x20746D66;
+        final int data = 0x61746164;
+        ByteBuffer input = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        if (input.remaining() < 12 || input.getInt() != riff) {
             throw new IOException("VOICEVOX 音频无效");
         }
-        byteBufferOrder.getInt();
-        if (byteBufferOrder.getInt() != 1163280727) {
+        input.getInt();
+        if (input.getInt() != wave) {
             throw new IOException("VOICEVOX 音频无效");
         }
-        boolean z = false;
-        while (byteBufferOrder.remaining() >= 8) {
-            int i = byteBufferOrder.getInt();
-            int i2 = byteBufferOrder.getInt();
-            if (i2 < 0 || i2 > byteBufferOrder.remaining()) {
+        boolean monoPcm16 = false;
+        while (input.remaining() >= 8) {
+            int chunkType = input.getInt();
+            int chunkSize = input.getInt();
+            if (chunkSize < 0 || chunkSize > input.remaining()) {
                 break;
             }
-            int iPosition = byteBufferOrder.position() + i2;
-            if (i == 544501094 && i2 >= 16) {
-                short s = byteBufferOrder.getShort();
-                short s2 = byteBufferOrder.getShort();
-                int i3 = byteBufferOrder.getInt();
-                byteBufferOrder.getInt();
-                z = s == 1 && s2 == 1 && i3 == RATE && byteBufferOrder.getShort() == 2 && byteBufferOrder.getShort() == 16;
-            } else if (i == 1635017060 && z && i2 > 0 && (i2 & 1) == 0) {
-                int i4 = i2 / 2;
-                float[] fArr = new float[i4];
-                for (int i5 = 0; i5 < i4; i5++) {
-                    fArr[i5] = byteBufferOrder.getShort() / 32768.0f;
+            int nextChunk = input.position() + chunkSize + (chunkSize & 1);
+            if (chunkType == format && chunkSize >= 16) {
+                short encoding = input.getShort();
+                short channels = input.getShort();
+                int sampleRate = input.getInt();
+                input.getInt(); // Byte rate
+                short bytesPerFrame = input.getShort();
+                short bitsPerSample = input.getShort();
+                monoPcm16 = encoding == 1 && channels == 1 && sampleRate == RATE
+                        && bytesPerFrame == 2 && bitsPerSample == 16;
+            } else if (chunkType == data && monoPcm16 && chunkSize > 0 && (chunkSize & 1) == 0) {
+                float[] samples = new float[chunkSize / Short.BYTES];
+                for (int index = 0; index < samples.length; index++) {
+                    samples[index] = input.getShort() / 32768.0f;
                 }
-                return fArr;
+                return samples;
             }
-            int i6 = iPosition + (i2 & 1);
-            if (i6 > byteBufferOrder.limit()) {
+            if (nextChunk > input.limit()) {
                 break;
             }
-            byteBufferOrder.position(i6);
+            input.position(nextChunk);
         }
         throw new IOException("VOICEVOX 生成的音频格式异常");
     }

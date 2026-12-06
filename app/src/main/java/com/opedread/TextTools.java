@@ -2,7 +2,6 @@ package com.opedread;
 
 import android.content.Context;
 import com.ibm.icu.charset.CharsetProviderICU;
-import com.ibm.icu.impl.number.Padder;
 import com.ibm.icu.text.CharsetDetector;
 import com.ibm.icu.text.CharsetMatch;
 import java.io.IOException;
@@ -27,7 +26,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/* JADX INFO: loaded from: classes.dex */
 final class TextTools {
     private static final String[][] COMMON_WORDS;
     static final int MAX_INPUT_BYTES = 50331648;
@@ -44,39 +42,19 @@ final class TextTools {
         final String text;
         final String title;
 
-        Decoded(String str, String str2) {
-            this(str, str2, null, null);
+        Decoded(String text, String charset) {
+            this(text, charset, null, null);
         }
 
-        Decoded(String str, String str2, String str3, List<Chapter> list) {
-            this.text = str;
-            this.charset = str2;
-            this.title = str3;
+        Decoded(String text, String charset, String title, List<Chapter> list) {
+            this.text = text;
+            this.charset = charset;
+            this.title = title;
             this.chapters = list;
         }
     }
 
     TextTools() {
-    }
-
-    static /* synthetic */ Pattern access$000() {
-        return SPACE;
-    }
-
-    static /* synthetic */ Pattern access$100() {
-        return TERM;
-    }
-
-    static /* synthetic */ Pattern access$200() {
-        return TERM_NUMBER;
-    }
-
-    static /* synthetic */ Pattern access$300() {
-        return STANDALONE;
-    }
-
-    static /* synthetic */ Pattern access$400() {
-        return NUMBERED;
     }
 
     static {
@@ -110,11 +88,11 @@ final class TextTools {
         COMMON_WORDS = new String[][]{new String[]{"en", "the and was were with she said from their of into there had they at one"}, new String[]{"es", "que los las para una ella dijo del como pero desde estaba había cuando él"}, new String[]{"fr", "les des une était elle dans avec pour mais par que est avait lui sur vous"}, new String[]{"de", "der die das und mit ein eine sie war sich den nicht von auf ich sagte"}, new String[]{"pt", "que uma dos das estava não com dele pelo nas para então quando isso"}, new String[]{"it", "che una della nel con gli non disse dalla aveva come quando nella"}, new String[]{"nl", "het een van voor met zij naar maar niet zijn toen alsof werd zich"}, new String[]{"sv", "och det att hon som inte från hade sedan med ett till var när"}, new String[]{"da", "og det var hun ikke fra med til sin havde havde deres hvilken"}, new String[]{"fi", "että oli kuin hän sen sitä mutta kanssa jälkeen joita hänen ollut"}, new String[]{"tr", "bir için ile ama sonra gibi dedi diye onlar önce onun olan daha"}, new String[]{"id", "yang dan dengan dari untuk pada tidak tetapi ketika telah begitu karena"}, new String[]{"vi", "của một không trong với những người được này đó nhưng và đang phải"}, new String[]{"pl", "się jest nie jej przez tego była który jego oraz było gdzie kiedy"}, new String[]{"cs", "který jako jsem bylo není měla když toho jeho však ještě řekl"}, new String[]{"ro", "care din este mai fost când avea doar după fără asta într pentru"}};
     }
 
-    private static Charset charset(String str) {
+    private static Charset charset(String charsetName) {
         try {
-            return Charset.forName(str);
+            return Charset.forName(charsetName);
         } catch (IllegalArgumentException unused) {
-            return new CharsetProviderICU().charsetForName(str);
+            return new CharsetProviderICU().charsetForName(charsetName);
         }
     }
 
@@ -130,53 +108,53 @@ final class TextTools {
         return new ArrayList(linkedHashSet);
     }
 
-    static Decoded decode(byte[] bArr, String str) throws IOException {
+    static Decoded decode(byte[] bytes, String charsetOverride) throws IOException {
         Decoded decodedAttempt;
         Decoded decodedAttempt2;
-        if (bArr.length == 0) {
+        if (bytes.length == 0) {
             throw new IOException("文件没有正文");
         }
-        if (str != null) {
-            return clean(strict(bArr, str), str);
+        if (charsetOverride != null) {
+            return clean(strict(bytes, charsetOverride), charsetOverride);
         }
-        String strBom = bom(bArr);
-        if (strBom != null) {
-            return clean(strict(bArr, strBom), strBom);
+        String bomCharset = bom(bytes);
+        if (bomCharset != null) {
+            return clean(strict(bytes, bomCharset), bomCharset);
         }
-        int iMin = Math.min(bArr.length, 16384);
-        int i = 0;
-        int i2 = 0;
-        for (int i3 = 0; i3 < iMin; i3++) {
-            if (bArr[i3] == 0) {
-                if ((i3 & 1) == 0) {
-                    i2++;
+        int sampleLength = Math.min(bytes.length, 16384);
+        int evenNulls = 0;
+        int oddNulls = 0;
+        for (int sampleOffset = 0; sampleOffset < sampleLength; sampleOffset++) {
+            if (bytes[sampleOffset] == 0) {
+                if ((sampleOffset & 1) == 0) {
+                    oddNulls++;
                 } else {
-                    i++;
+                    evenNulls++;
                 }
             }
         }
-        int i4 = iMin / 8;
-        if (i > i4 && i2 * 3 < i && (decodedAttempt2 = attempt(bArr, "UTF-16LE")) != null) {
+        int nullThreshold = sampleLength / 8;
+        if (evenNulls > nullThreshold && oddNulls * 3 < evenNulls && (decodedAttempt2 = attempt(bytes, "UTF-16LE")) != null) {
             return decodedAttempt2;
         }
-        if (i2 > i4 && i * 3 < i2 && (decodedAttempt = attempt(bArr, "UTF-16BE")) != null) {
+        if (oddNulls > nullThreshold && evenNulls * 3 < oddNulls && (decodedAttempt = attempt(bytes, "UTF-16BE")) != null) {
             return decodedAttempt;
         }
-        Decoded decodedAttempt3 = attempt(bArr, "UTF-8");
+        Decoded decodedAttempt3 = attempt(bytes, "UTF-8");
         if (decodedAttempt3 != null) {
             return decodedAttempt3;
         }
-        CharsetMatch[] charsetMatchArrDetectAll = new CharsetDetector().setText(bArr.length <= 65536 ? bArr : Arrays.copyOf(bArr, 65536)).detectAll();
+        CharsetMatch[] charsetMatchArrDetectAll = new CharsetDetector().setText(bytes.length <= 65536 ? bytes : Arrays.copyOf(bytes, 65536)).detectAll();
         LinkedHashSet linkedHashSet = new LinkedHashSet();
         for (CharsetMatch charsetMatch : charsetMatchArrDetectAll) {
-            if (!charsetMatch.getName().startsWith("UTF-16") || i2 + i != 0 || charsetMatch.getConfidence() >= 50) {
+            if (!charsetMatch.getName().startsWith("UTF-16") || oddNulls + evenNulls != 0 || charsetMatch.getConfidence() >= 50) {
                 linkedHashSet.add(charsetMatch.getName());
             }
         }
         linkedHashSet.addAll(Arrays.asList("GB18030", "Big5", "Shift_JIS", "windows-1252", "ISO-8859-1"));
-        Iterator it = linkedHashSet.iterator();
-        while (it.hasNext()) {
-            Decoded decodedAttempt4 = attempt(bArr, (String) it.next());
+        Iterator charsetIterator = linkedHashSet.iterator();
+        while (charsetIterator.hasNext()) {
+            Decoded decodedAttempt4 = attempt(bytes, (String) charsetIterator.next());
             if (decodedAttempt4 != null) {
                 return decodedAttempt4;
             }
@@ -184,93 +162,93 @@ final class TextTools {
         throw new IOException("无法识别文字编码");
     }
 
-    private static String bom(byte[] bArr) {
-        if (starts(bArr, 0, 0, 254, 255)) {
+    private static String bom(byte[] bytes) {
+        if (starts(bytes, 0, 0, 254, 255)) {
             return "UTF-32BE";
         }
-        if (starts(bArr, 255, 254, 0, 0)) {
+        if (starts(bytes, 255, 254, 0, 0)) {
             return "UTF-32LE";
         }
-        if (starts(bArr, 239, 187, 191)) {
+        if (starts(bytes, 239, 187, 191)) {
             return "UTF-8";
         }
-        if (starts(bArr, 254, 255)) {
+        if (starts(bytes, 254, 255)) {
             return "UTF-16BE";
         }
-        if (starts(bArr, 255, 254)) {
+        if (starts(bytes, 255, 254)) {
             return "UTF-16LE";
         }
-        if (starts(bArr, 43, 47, 118, 56) || starts(bArr, 43, 47, 118, 57) || starts(bArr, 43, 47, 118, 43) || starts(bArr, 43, 47, 118, 47)) {
+        if (starts(bytes, 43, 47, 118, 56) || starts(bytes, 43, 47, 118, 57) || starts(bytes, 43, 47, 118, 43) || starts(bytes, 43, 47, 118, 47)) {
             return "UTF-7";
         }
         return null;
     }
 
-    private static boolean starts(byte[] bArr, int... iArr) {
-        if (bArr.length < iArr.length) {
+    private static boolean starts(byte[] bytes, int... signature) {
+        if (bytes.length < signature.length) {
             return false;
         }
-        for (int i = 0; i < iArr.length; i++) {
-            if ((bArr[i] & 255) != iArr[i]) {
+        for (int index = 0; index < signature.length; index++) {
+            if ((bytes[index] & 255) != signature[index]) {
                 return false;
             }
         }
         return true;
     }
 
-    private static Decoded attempt(byte[] bArr, String str) {
+    private static Decoded attempt(byte[] bytes, String charsetName) {
         try {
-            return clean(strict(bArr, str), str);
+            return clean(strict(bytes, charsetName), charsetName);
         } catch (IOException | IllegalArgumentException unused) {
             return null;
         }
     }
 
-    private static String strict(byte[] bArr, String str) throws IOException {
-        Charset charset = charset(str);
+    private static String strict(byte[] bytes, String charsetName) throws IOException {
+        Charset charset = charset(charsetName);
         if (charset == null) {
             throw new IOException("无法使用该编码");
         }
         try {
-            return charset.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bArr)).toString();
+            return charset.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
         } catch (CharacterCodingException e) {
             throw new IOException("此编码无法正确解码文件", e);
         }
     }
 
-    private static Decoded clean(String str, String str2) throws IOException {
-        int iMin = Math.min(str.length(), 30000);
-        int i = 0;
-        int i2 = 0;
-        for (int i3 = 0; i3 < iMin; i3++) {
-            char cCharAt = str.charAt(i3);
+    private static Decoded clean(String decodedText, String charsetName) throws IOException {
+        int sampleLength = Math.min(decodedText.length(), 30000);
+        int nulls = 0;
+        int controls = 0;
+        for (int offset = 0; offset < sampleLength; offset++) {
+            char cCharAt = decodedText.charAt(offset);
             if (cCharAt == 0 || (Character.isISOControl(cCharAt) && cCharAt != '\r' && cCharAt != '\n' && cCharAt != '\t' && cCharAt != '\f' && cCharAt != 133)) {
-                i++;
+                nulls++;
             }
             if (Character.isLetterOrDigit(cCharAt) || Character.getType(cCharAt) == 28) {
-                i2++;
+                controls++;
             }
         }
-        if (i > Math.max(0, iMin / 70) || i2 == 0) {
+        if (nulls > Math.max(0, sampleLength / 70) || controls == 0) {
             throw new IOException("文件没有可读取的纯文本");
         }
-        if (!str.isEmpty() && str.charAt(0) == 65279) {
-            str = str.substring(1);
+        if (!decodedText.isEmpty() && decodedText.charAt(0) == 65279) {
+            decodedText = decodedText.substring(1);
         }
-        String strTrim = str.replace("\r\n", "\n").replace('\r', '\n').replace('\f', '\n').replace((char) 133, '\n').replace((char) 8232, '\n').replace("\u2029", "\n\n").replace("\u0000", "").trim();
-        if (strTrim.isEmpty()) {
+        String cleanedText = decodedText.replace("\r\n", "\n").replace('\r', '\n').replace('\f', '\n').replace((char) 133, '\n').replace((char) 8232, '\n').replace("\u2029", "\n\n").replace("\u0000", "").trim();
+        if (cleanedText.isEmpty()) {
             throw new IOException("文件没有正文");
         }
-        return new Decoded(strTrim, str2);
+        return new Decoded(cleanedText, charsetName);
     }
 
     static final class Chapter {
         final int start;
         final String title;
 
-        Chapter(int i, String str) {
-            this.start = i;
-            this.title = str;
+        Chapter(int start, String title) {
+            this.start = start;
+            this.title = title;
         }
     }
 
@@ -279,27 +257,27 @@ final class TextTools {
         private final double cutoff;
         private final double[] weight;
 
-        private static int bit(boolean z) {
-            return z ? 1 : 0;
+        private static int bit(boolean present) {
+            return present ? 1 : 0;
         }
 
         ChapterModel(Context context) throws IOException {
             try {
-                JSONObject jSONObject = new JSONObject(new String(BookStore.read(context.getAssets().open("chapters.json"), 8192), StandardCharsets.UTF_8));
-                JSONArray jSONArray = jSONObject.getJSONArray("weights");
-                if (jSONArray.length() != 10) {
+                JSONObject metadata = new JSONObject(new String(BookStore.read(context.getAssets().open("chapters.json"), 8192), StandardCharsets.UTF_8));
+                JSONArray entries = metadata.getJSONArray("weights");
+                if (entries.length() != 10) {
                     throw new IOException("章节模型无法加载");
                 }
-                this.weight = new double[jSONArray.length()];
+                this.weight = new double[entries.length()];
                 int i = 0;
                 while (true) {
                     double[] dArr = this.weight;
                     if (i >= dArr.length) {
-                        this.bias = jSONObject.getDouble("bias");
-                        this.cutoff = jSONObject.getDouble("cutoff");
+                        this.bias = metadata.getDouble("bias");
+                        this.cutoff = metadata.getDouble("cutoff");
                         return;
                     } else {
-                        dArr[i] = jSONArray.getDouble(i);
+                        dArr[i] = entries.getDouble(i);
                         i++;
                     }
                 }
@@ -308,34 +286,34 @@ final class TextTools {
             }
         }
 
-        List<Chapter> classify(String str) {
-            int iIndexOf;
+        List<Chapter> classify(String text) {
+            int lineEnd;
             ArrayList arrayList = new ArrayList();
-            boolean z = true;
-            for (int i = 0; i < str.length(); i = iIndexOf + 1) {
-                iIndexOf = str.indexOf(10, i);
-                if (iIndexOf < 0) {
-                    iIndexOf = str.length();
+            boolean blankBefore = true;
+            for (int lineStart = 0; lineStart < text.length(); lineStart = lineEnd + 1) {
+                lineEnd = text.indexOf(10, lineStart);
+                if (lineEnd < 0) {
+                    lineEnd = text.length();
                 }
-                if (iIndexOf - i > 165) {
-                    z = false;
+                if (lineEnd - lineStart > 165) {
+                    blankBefore = false;
                 } else {
-                    String strTrim = str.substring(i, iIndexOf).trim();
-                    if (strTrim.isEmpty() || strTrim.codePoints().allMatch(new TextTools$ChapterModel$$ExternalSyntheticLambda0())) {
-                        z = true;
+                    String heading = text.substring(lineStart, lineEnd).trim();
+                    if (heading.isEmpty() || heading.codePoints().allMatch(Character::isSpaceChar)) {
+                        blankBefore = true;
                     } else {
-                        int i2 = iIndexOf + 1;
-                        boolean z2 = i2 >= str.length();
-                        if (!z2) {
-                            while (i2 < str.length() && (str.charAt(i2) == ' ' || str.charAt(i2) == '\t' || str.charAt(i2) == 12288)) {
-                                i2++;
+                        int nextLineStart = lineEnd + 1;
+                        boolean blankAfter = nextLineStart >= text.length();
+                        if (!blankAfter) {
+                            while (nextLineStart < text.length() && (text.charAt(nextLineStart) == ' ' || text.charAt(nextLineStart) == '\t' || text.charAt(nextLineStart) == 12288)) {
+                                nextLineStart++;
                             }
-                            z2 = i2 == str.length() || str.charAt(i2) == '\n';
+                            blankAfter = nextLineStart == text.length() || text.charAt(nextLineStart) == '\n';
                         }
-                        if (strTrim.length() <= 125 && arrayList.size() < 12000 && isHeading(strTrim, z, z2)) {
-                            arrayList.add(new Chapter(i, TextTools.access$000().matcher(strTrim).replaceAll(Padder.FALLBACK_PADDING_STRING)));
+                        if (heading.length() <= 125 && arrayList.size() < 12000 && isHeading(heading, blankBefore, blankAfter)) {
+                            arrayList.add(new Chapter(lineStart, TextTools.SPACE.matcher(heading).replaceAll(" ")));
                         }
-                        z = false;
+                        blankBefore = false;
                     }
                 }
             }
@@ -348,73 +326,74 @@ final class TextTools {
             return arrayList;
         }
 
-        private boolean isHeading(String str, boolean z, boolean z2) {
-            Matcher matcher = TextTools.access$100().matcher(str);
-            boolean zFind = matcher.find();
-            boolean z3 = (zFind && str.startsWith("第")) || (zFind && TextTools.access$200().matcher(str.substring(matcher.end()).trim()).find());
-            boolean zFind2 = TextTools.access$300().matcher(str).find();
-            boolean zFind3 = TextTools.access$400().matcher(str).find();
-            boolean z4 = "。！？!?；;".indexOf(str.charAt(str.length() - 1)) >= 0;
-            boolean z5 = "“‘「『\"'«¿".indexOf(str.charAt(0)) >= 0;
-            boolean z6 = str.contains("...") || str.contains("……");
-            double dBit = this.bias + (this.weight[0] * ((double) bit(zFind))) + (this.weight[1] * ((double) bit(z3))) + (this.weight[2] * ((double) bit(zFind2))) + (this.weight[3] * ((double) bit(zFind3))) + (this.weight[4] * ((double) bit(z))) + (this.weight[5] * ((double) bit(z2))) + (this.weight[6] * ((double) bit(str.length() <= 40))) + (this.weight[7] * ((double) bit(z4))) + (this.weight[8] * ((double) bit(z5))) + (this.weight[9] * ((double) bit(z6)));
-            return dBit >= this.cutoff || (zFind3 && z && z2 && str.length() <= 30 && !z4 && !z6 && !z5 && dBit >= this.cutoff - 0.8d);
+        private boolean isHeading(String line, boolean blankBefore, boolean blankAfter) {
+            Matcher matcher = TextTools.TERM.matcher(line);
+            boolean hasChapterTerm = matcher.find();
+            boolean hasExplicitChapterNumber = (hasChapterTerm && line.startsWith("第")) || (hasChapterTerm && TextTools.TERM_NUMBER.matcher(line.substring(matcher.end()).trim()).find());
+            boolean standaloneHeading = TextTools.STANDALONE.matcher(line).find();
+            boolean numberedHeading = TextTools.NUMBERED.matcher(line).find();
+            boolean endsInPunctuation = "。！？!?；;".indexOf(line.charAt(line.length() - 1)) >= 0;
+            boolean startsWithQuote = "“‘「『\"'«¿".indexOf(line.charAt(0)) >= 0;
+            boolean containsEllipsis = line.contains("...") || line.contains("……");
+            double score = this.bias + (this.weight[0] * ((double) bit(hasChapterTerm))) + (this.weight[1] * ((double) bit(hasExplicitChapterNumber))) + (this.weight[2] * ((double) bit(standaloneHeading))) + (this.weight[3] * ((double) bit(numberedHeading))) + (this.weight[4] * ((double) bit(blankBefore))) + (this.weight[5] * ((double) bit(blankAfter))) + (this.weight[6] * ((double) bit(line.length() <= 40))) + (this.weight[7] * ((double) bit(endsInPunctuation))) + (this.weight[8] * ((double) bit(startsWithQuote))) + (this.weight[9] * ((double) bit(containsEllipsis)));
+            return score >= this.cutoff || (numberedHeading && blankBefore && blankAfter && line.length() <= 30 && !endsInPunctuation && !containsEllipsis && !startsWithQuote && score >= this.cutoff - 0.8d);
         }
     }
 
-    static String language(String str) {
-        String str2;
-        String lowerCase = str.substring(0, Math.min(str.length(), 18000)).toLowerCase(Locale.ROOT);
-        Map<String, Integer> map = new HashMap<>();
-        int iCharCount = 0;
-        while (iCharCount < lowerCase.length()) {
-            int iCodePointAt = lowerCase.codePointAt(iCharCount);
-            iCharCount += Character.charCount(iCodePointAt);
-            if (Character.isLetter(iCodePointAt) && (str2 = SCRIPTS.get(Character.UnicodeScript.of(iCodePointAt))) != null) {
-                map.merge(str2, 1, new TextTools$$ExternalSyntheticLambda0());
+    static String language(String text) {
+        String lowerCase = text.substring(0, Math.min(text.length(), 18000)).toLowerCase(Locale.ROOT);
+        Map<String, Integer> scriptCounts = new HashMap<>();
+        for (int offset = 0; offset < lowerCase.length();) {
+            int codePoint = lowerCase.codePointAt(offset);
+            offset += Character.charCount(codePoint);
+            if (Character.isLetter(codePoint)) {
+                String scriptLanguage = SCRIPTS.get(Character.UnicodeScript.of(codePoint));
+                if (scriptLanguage != null) {
+                    scriptCounts.merge(scriptLanguage, 1, Integer::sum);
+                }
             }
         }
-        String str3 = "en";
-        int iIntValue = 0;
-        String str4 = "en";
-        for (Map.Entry entry : map.entrySet()) {
-            if (((Integer) entry.getValue()).intValue() > iIntValue) {
-                iIntValue = ((Integer) entry.getValue()).intValue();
-                str4 = (String) entry.getKey();
+        int mostLetters = 0;
+        String dominantLanguage = "en";
+        for (Map.Entry<String, Integer> entry : scriptCounts.entrySet()) {
+            if (entry.getValue() > mostLetters) {
+                mostLetters = entry.getValue();
+                dominantLanguage = entry.getKey();
             }
         }
-        if ((str4.equals("zh") || str4.equals("ja")) && ((Integer) map.getOrDefault("ja", 0)).intValue() > 5) {
+        if ((dominantLanguage.equals("zh") || dominantLanguage.equals("ja")) && scriptCounts.getOrDefault("ja", 0) > 5) {
             return "ja";
         }
-        if (str4.equals("ru") && lowerCase.matches("(?s).*[іїєґ].*") && !lowerCase.matches("(?s).*[ыъэ].*")) {
+        if (dominantLanguage.equals("ru") && lowerCase.matches("(?s).*[іїєґ].*") && !lowerCase.matches("(?s).*[ыъэ].*")) {
             return "uk";
         }
-        if (str4.equals("ar") && lowerCase.matches("(?s).*[پچژگ].*")) {
+        if (dominantLanguage.equals("ar") && lowerCase.matches("(?s).*[پچژگ].*")) {
             return "fa";
         }
-        if (!str4.equals("en")) {
-            return str4;
+        if (!dominantLanguage.equals("en")) {
+            return dominantLanguage;
         }
-        HashMap map2 = new HashMap();
-        for (String str5 : lowerCase.split("[^\\p{L}\\p{M}]+")) {
-            map2.merge(str5, 1, new TextTools$$ExternalSyntheticLambda0());
+        Map<String, Integer> wordCounts = new HashMap<>();
+        for (String word : lowerCase.split("[^\\p{L}\\p{M}]+")) {
+            wordCounts.merge(word, 1, Integer::sum);
         }
-        int i = 0;
-        for (String[] strArr : COMMON_WORDS) {
-            int iMin = 0;
-            for (String str6 : strArr[1].split(Padder.FALLBACK_PADDING_STRING)) {
-                iMin += Math.min(8, ((Integer) map2.getOrDefault(str6, 0)).intValue());
+        String matchingLanguage = "en";
+        int highestWordScore = 0;
+        for (String[] languageAndWords : COMMON_WORDS) {
+            int wordScore = 0;
+            for (String commonWord : languageAndWords[1].split(" ")) {
+                wordScore += Math.min(8, wordCounts.getOrDefault(commonWord, 0));
             }
-            if (iMin > i) {
-                str3 = strArr[0];
-                i = iMin;
+            if (wordScore > highestWordScore) {
+                matchingLanguage = languageAndWords[0];
+                highestWordScore = wordScore;
             }
         }
-        return str3;
+        return matchingLanguage;
     }
 
-    static String languageName(String str) {
-        String displayName = Locale.forLanguageTag(str).getDisplayName(AppLanguage.displayLocale());
-        return displayName.isEmpty() ? str : displayName;
+    static String languageName(String languageTag) {
+        String displayName = Locale.forLanguageTag(languageTag).getDisplayName(AppLanguage.displayLocale());
+        return displayName.isEmpty() ? languageTag : displayName;
     }
 }

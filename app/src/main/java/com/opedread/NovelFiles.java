@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/* JADX INFO: loaded from: classes.dex */
 final class NovelFiles {
     private static final String[] COLUMNS = {"document_id", "_display_name", "mime_type"};
 
@@ -24,9 +23,9 @@ final class NovelFiles {
         final String name;
         final Uri uri;
 
-        Item(Uri uri, String str) {
+        Item(Uri uri, String name) {
             this.uri = uri;
-            this.name = str;
+            this.name = name;
         }
     }
 
@@ -36,15 +35,15 @@ final class NovelFiles {
         final List<Item> direct = new ArrayList();
         final List<Folder> children = new ArrayList();
 
-        Folder(String str) {
-            this.name = str;
+        Folder(String name) {
+            this.name = name;
         }
 
         void files(List<Item> list) {
             list.addAll(this.direct);
-            Iterator<Folder> it = this.children.iterator();
-            while (it.hasNext()) {
-                it.next().files(list);
+            Iterator<Folder> childrenIterator = this.children.iterator();
+            while (childrenIterator.hasNext()) {
+                childrenIterator.next().files(list);
             }
         }
     }
@@ -54,14 +53,14 @@ final class NovelFiles {
         return scan(context.getContentResolver(), uri, treeDocumentId, name(context.getContentResolver(), DocumentsContract.buildDocumentUriUsingTree(uri, treeDocumentId)), new HashSet(), 0);
     }
 
-    private static Folder scan(ContentResolver contentResolver, Uri uri, String str, String str2, Set<String> set, int i) throws IOException {
+    private static Folder scan(ContentResolver contentResolver, Uri uri, String visitedKey, String folderName, Set<String> set, int i) throws IOException {
         Uri uri2;
         Set<String> set2;
-        Folder folder = new Folder(str2);
-        if (i >= 80 || !set.add(str)) {
+        Folder folder = new Folder(folderName);
+        if (i >= 80 || !set.add(visitedKey)) {
             return folder;
         }
-        Cursor cursorQuery = contentResolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(uri, str), COLUMNS, null, null, null);
+        Cursor cursorQuery = contentResolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(uri, visitedKey), COLUMNS, null, null, null);
         try {
             if (cursorQuery == null) {
                 throw new IOException("无法读取所选文件夹");
@@ -94,8 +93,8 @@ final class NovelFiles {
             if (cursorQuery != null) {
                 cursorQuery.close();
             }
-            folder.children.sort(new NovelFiles$$ExternalSyntheticLambda0());
-            folder.direct.sort(new NovelFiles$$ExternalSyntheticLambda1());
+            folder.children.sort((left, right) -> NovelFiles.compareFoldersByName((NovelFiles.Folder) left, (NovelFiles.Folder) right));
+            folder.direct.sort((left, right) -> NovelFiles.compareBooksByName((NovelFiles.Item) left, (NovelFiles.Item) right));
             return folder;
         } catch (Throwable th) {
             if (cursorQuery == null) {
@@ -111,11 +110,11 @@ final class NovelFiles {
         }
     }
 
-    static /* synthetic */ int lambda$scan$0(Folder folder, Folder folder2) {
+    static int compareFoldersByName(Folder folder, Folder folder2) {
         return folder.name.compareToIgnoreCase(folder2.name);
     }
 
-    static /* synthetic */ int lambda$scan$1(Item item, Item item2) {
+    static int compareBooksByName(Item item, Item item2) {
         return item.name.compareToIgnoreCase(item2.name);
     }
 
@@ -162,14 +161,14 @@ final class NovelFiles {
         return lastPathSegment.substring(lastPathSegment.lastIndexOf(47) + 1);
     }
 
-    static boolean supported(String str, String str2) {
-        if (EpubBook.supported(str, str2)) {
+    static boolean supported(String filename, String mimeType) {
+        if (EpubBook.supported(filename, mimeType)) {
             return true;
         }
-        String lowerCase = str.toLowerCase(Locale.ROOT);
+        String lowerCase = filename.toLowerCase(Locale.ROOT);
         if (lowerCase.endsWith(".txt") || lowerCase.endsWith(".text")) {
             return true;
         }
-        return lowerCase.lastIndexOf(46) < 0 && "text/plain".equals(str2);
+        return lowerCase.lastIndexOf(46) < 0 && "text/plain".equals(mimeType);
     }
 }

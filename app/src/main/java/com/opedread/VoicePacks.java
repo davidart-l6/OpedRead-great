@@ -5,7 +5,6 @@ import android.content.res.AssetManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import com.ibm.icu.impl.locale.LanguageTag;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -30,7 +29,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/* JADX INFO: loaded from: classes.dex */
 final class VoicePacks {
     static final String KOKORO = "kokoro-multi-int8";
     static final String SUPERTONIC = "supertonic3-int8";
@@ -48,9 +46,8 @@ final class VoicePacks {
     private final List<Runnable> listeners = new CopyOnWriteArrayList();
     private volatile Transfer transfer = new Transfer("", 0, "", false);
 
-    /* JADX INFO: Access modifiers changed from: private */
     interface Count {
-        void update(long j);
+        void update(long bytesDownloaded);
     }
 
     interface Send {
@@ -77,9 +74,9 @@ final class VoicePacks {
         this.voiceVox = VoiceVoxCatalog.load(assets);
         ArrayList arrayList = new ArrayList();
         try {
-            JSONArray jSONArray = new JSONArray(new String(BookStore.read(assets.open("voice-packs.json"), 65536), StandardCharsets.UTF_8));
-            for (int i = 0; i < jSONArray.length(); i++) {
-                arrayList.add(new Pack(jSONArray.getJSONObject(i)));
+            JSONArray entries = new JSONArray(new String(BookStore.read(assets.open("voice-packs.json"), 65536), StandardCharsets.UTF_8));
+            for (int index = 0; index < entries.length(); index++) {
+                arrayList.add(new Pack(entries.getJSONObject(index)));
             }
         } catch (Exception e) {
             Log.e("OpedRead", "Voice catalogue", e);
@@ -94,12 +91,12 @@ final class VoicePacks {
         final long size;
         final String url;
 
-        Entry(JSONObject jSONObject) throws JSONException {
-            this.path = jSONObject.getString("path");
-            this.size = jSONObject.getLong("size");
-            this.sha256 = jSONObject.getString("sha256");
-            this.url = jSONObject.optString("url");
-            this.asset = jSONObject.optString("asset");
+        Entry(JSONObject metadata) throws JSONException {
+            this.path = metadata.getString("path");
+            this.size = metadata.getLong("size");
+            this.sha256 = metadata.getString("sha256");
+            this.url = metadata.optString("url");
+            this.asset = metadata.optString("asset");
         }
     }
 
@@ -114,26 +111,26 @@ final class VoicePacks {
         final List<Entry> entries = new ArrayList();
         final Set<String> languages = new HashSet();
 
-        Pack(JSONObject jSONObject) throws JSONException {
-            this.id = jSONObject.getString("id");
-            this.name = jSONObject.getString("name");
-            this.repo = jSONObject.getString("repo");
-            this.revision = jSONObject.getString("revision");
-            this.terms = jSONObject.getString("license");
-            this.source = jSONObject.getString("source");
-            JSONArray jSONArray = jSONObject.getJSONArray("files");
+        Pack(JSONObject metadata) throws JSONException {
+            this.id = metadata.getString("id");
+            this.name = metadata.getString("name");
+            this.repo = metadata.getString("repo");
+            this.revision = metadata.getString("revision");
+            this.terms = metadata.getString("license");
+            this.source = metadata.getString("source");
+            JSONArray entries = metadata.getJSONArray("files");
             long j = 0;
-            for (int i = 0; i < jSONArray.length(); i++) {
-                Entry entry = new Entry(jSONArray.getJSONObject(i));
+            for (int index = 0; index < entries.length(); index++) {
+                Entry entry = new Entry(entries.getJSONObject(index));
                 this.entries.add(entry);
                 if (entry.asset.isEmpty()) {
                     j += entry.size;
                 }
             }
             this.downloadBytes = j;
-            JSONArray jSONArray2 = jSONObject.getJSONArray("languages");
-            for (int i2 = 0; i2 < jSONArray2.length(); i2++) {
-                this.languages.add(jSONArray2.getString(i2));
+            JSONArray jSONArray2 = metadata.getJSONArray("languages");
+            for (int languageIndex = 0; languageIndex < jSONArray2.length(); languageIndex++) {
+                this.languages.add(jSONArray2.getString(languageIndex));
             }
         }
     }
@@ -144,11 +141,11 @@ final class VoicePacks {
         final String pack;
         final int percent;
 
-        Transfer(String str, int i, String str2, boolean z) {
-            this.pack = str;
-            this.percent = i;
-            this.message = str2;
-            this.active = z;
+        Transfer(String pack, int percent, String message, boolean active) {
+            this.pack = pack;
+            this.percent = percent;
+            this.message = message;
+            this.active = active;
         }
     }
 
@@ -156,22 +153,21 @@ final class VoicePacks {
         return this.packs;
     }
 
-    Pack find(String str) {
+    Pack find(String packId) {
         for (Pack pack : this.packs) {
-            if (pack.id.equals(str)) {
+            if (pack.id.equals(packId)) {
                 return pack;
             }
         }
-        return this.voiceVox.find(str);
+        return this.voiceVox.find(packId);
     }
 
     Send subscription(Runnable runnable) {
         this.listeners.add(runnable);
-        return new VoicePacks$$ExternalSyntheticLambda3(this, runnable);
+        return () -> this.removeTransferListener(runnable);
     }
 
-    /* JADX INFO: renamed from: lambda$subscription$1$com-opedread-VoicePacks, reason: not valid java name */
-    /* synthetic */ void m167lambda$subscription$1$comopedreadVoicePacks(Runnable runnable) {
+    void removeTransferListener(Runnable runnable) {
         this.listeners.remove(runnable);
     }
 
@@ -180,23 +176,23 @@ final class VoicePacks {
     }
 
     File path(Pack pack) {
-        return new File(this.folder, pack.id + LanguageTag.SEP + pack.revision);
+        return new File(this.folder, pack.id + "-" + pack.revision);
     }
 
     boolean ready(Pack pack) {
         if (pack == null) {
             return false;
         }
-        File filePath = path(pack);
-        if (!new File(filePath, ".verified").isFile()) {
+        File directory = path(pack);
+        if (!new File(directory, ".verified").isFile()) {
             return false;
         }
         for (Entry entry : pack.entries) {
-            if (new File(filePath, entry.path).length() != entry.size) {
+            if (new File(directory, entry.path).length() != entry.size) {
                 return false;
             }
         }
-        return !VoiceVoxCatalog.isDictionary(pack.id) || this.voiceVox.dictionaryData.ready(filePath);
+        return !VoiceVoxCatalog.isDictionary(pack.id) || this.voiceVox.dictionaryData.ready(directory);
     }
 
     private void publish(Transfer transfer) {
@@ -205,9 +201,9 @@ final class VoicePacks {
     }
 
     void notifyListeners() {
-        Iterator<Runnable> it = this.listeners.iterator();
-        while (it.hasNext()) {
-            it.next().run();
+        Iterator<Runnable> listenerIterator = this.listeners.iterator();
+        while (listenerIterator.hasNext()) {
+            listenerIterator.next().run();
         }
     }
 
@@ -225,8 +221,8 @@ final class VoicePacks {
     }
 
     void downloadResources(Pack pack, Pack pack2) {
-        boolean z = (pack == pack2 || ready(pack2)) ? false : true;
-        if (download(pack, z) && z) {
+        boolean downloadDictionaryFirst = (pack == pack2 || ready(pack2)) ? false : true;
+        if (download(pack, downloadDictionaryFirst) && downloadDictionaryFirst) {
             if (this.cancel) {
                 publish(new Transfer(pack2.id, 0, "已暂停，点按可继续", false));
             } else {
@@ -255,67 +251,69 @@ final class VoicePacks {
 
     void removeResources(Pack pack) {
         synchronized (this.modelFiles) {
-            File filePath = path(pack);
-            new File(filePath, ".verified").delete();
+            File directory = path(pack);
+            new File(directory, ".verified").delete();
             for (Entry entry : pack.entries) {
-                new File(filePath, entry.path).delete();
-                new File(filePath, entry.path + ".partial").delete();
+                new File(directory, entry.path).delete();
+                new File(directory, entry.path + ".partial").delete();
             }
             if (VoiceVoxCatalog.isDictionary(pack.id)) {
-                this.voiceVox.dictionaryData.remove(filePath);
+                this.voiceVox.dictionaryData.remove(directory);
             }
         }
         publish(new Transfer(pack.id, 0, "", false));
     }
 
-    private boolean download(Pack pack, boolean z) {
-        File filePath = path(pack);
+    private boolean download(Pack pack, boolean hasMoreDownloads) {
+        File directory = path(pack);
         try {
-            if (!filePath.isDirectory() && !filePath.mkdirs()) {
+            if (!directory.isDirectory() && !directory.mkdirs()) {
                 throw new IOException("无法建立语音包目录");
             }
-            long j = 0;
-            long jMin = 0;
+            long receivedBytes = 0;
+            long bytesRequired = 0;
             for (Entry entry : pack.entries) {
-                File file = new File(filePath, entry.path);
-                File file2 = new File(filePath, entry.path + ".partial");
+                File file = new File(directory, entry.path);
+                File partialFile = new File(directory, entry.path + ".partial");
                 if (file.length() != entry.size) {
-                    jMin += entry.size - Math.min(entry.size, file2.length());
+                    bytesRequired += entry.size - Math.min(entry.size, partialFile.length());
                 }
             }
-            boolean z2 = VoiceVoxCatalog.isDictionary(pack.id) && !this.voiceVox.dictionaryData.ready(filePath);
-            if (z2) {
-                jMin += this.voiceVox.dictionaryData.extractedBytes;
+            boolean extractDictionary = VoiceVoxCatalog.isDictionary(pack.id) && !this.voiceVox.dictionaryData.ready(directory);
+            if (extractDictionary) {
+                bytesRequired += this.voiceVox.dictionaryData.extractedBytes;
             }
-            if (filePath.getUsableSpace() < jMin + 16777216) {
+            if (directory.getUsableSpace() < bytesRequired + 16777216) {
                 throw new IOException("可用空间不足");
             }
             for (Entry entry2 : pack.entries) {
                 if (this.cancel) {
                     throw new IOException("已暂停");
                 }
-                File file3 = new File(filePath, entry2.path);
-                if (file3.length() != entry2.size || !matches(file3, entry2)) {
-                    file3.delete();
+                File destination = new File(directory, entry2.path);
+                if (destination.length() != entry2.size || !matches(destination, entry2)) {
+                    destination.delete();
                     if (entry2.asset.isEmpty()) {
-                        receive(pack, entry2, file3, new VoicePacks$$ExternalSyntheticLambda4(this, j, pack));
+                        long completedBytes = receivedBytes;
+                        receive(pack, entry2, destination,
+                                bytesDownloaded -> updatePackDownloadProgress(completedBytes, pack, bytesDownloaded));
                     } else {
-                        copyAsset(entry2, file3);
+                        copyAsset(entry2, destination);
                     }
                 }
                 if (entry2.asset.isEmpty()) {
-                    j += entry2.size;
+                    receivedBytes += entry2.size;
                 }
             }
-            if (z2) {
+            if (extractDictionary) {
                 publish(new Transfer(pack.id, 100, "正在解压字典", true));
-                this.voiceVox.dictionaryData.extract(filePath, new File(filePath, pack.entries.get(0).path), this::downloadCancelled);
+                this.voiceVox.dictionaryData.extract(directory, new File(directory, pack.entries.get(0).path), this::downloadCancelled);
             }
             if (this.cancel) {
                 throw new IOException("已暂停");
             }
-            BookStore.write(new File(filePath, ".verified"), pack.revision.getBytes(StandardCharsets.UTF_8));
-            publish(new Transfer(pack.id, 100, "已安装", z));
+            BookStore.write(new File(directory, ".verified"), pack.revision.getBytes(StandardCharsets.UTF_8));
+            publish(new Transfer(pack.id, 100, "已安装", hasMoreDownloads));
             return true;
         } catch (IOException | RuntimeException e) {
             String message = this.cancel ? "已暂停，点按可继续" : e.getMessage();
@@ -330,13 +328,12 @@ final class VoicePacks {
         }
     }
 
-    /* JADX INFO: renamed from: lambda$download$5$com-opedread-VoicePacks, reason: not valid java name */
-    /* synthetic */ void m162lambda$download$5$comopedreadVoicePacks(long j, Pack pack, long j2) {
-        int i = (int) (((j2 + j) * 100) / pack.downloadBytes);
-        if (this.cancel || i == this.transfer.percent) {
+    void updatePackDownloadProgress(long previousBytes, Pack pack, long currentFileBytes) {
+        int percent = (int) (((currentFileBytes + previousBytes) * 100) / pack.downloadBytes);
+        if (this.cancel || percent == this.transfer.percent) {
             return;
         }
-        publish(new Transfer(pack.id, i, "正在下载", true));
+        publish(new Transfer(pack.id, percent, "正在下载", true));
     }
 
     boolean downloadCancelled() {
@@ -353,30 +350,30 @@ final class VoicePacks {
     }
 
     private void receive(Pack pack, Entry entry, File file, Count count) throws IOException {
-        String str;
+        String downloadUrl;
         File parentFile = file.getParentFile();
         if (!parentFile.isDirectory() && !parentFile.mkdirs()) {
             throw new IOException("无法建立语音包目录");
         }
-        File file2 = new File(parentFile, file.getName() + ".partial");
-        if (file2.length() == entry.size) {
-            if (matches(file2, entry) && file2.renameTo(file)) {
+        File partialFile = new File(parentFile, file.getName() + ".partial");
+        if (partialFile.length() == entry.size) {
+            if (matches(partialFile, entry) && partialFile.renameTo(file)) {
                 return;
             } else {
-                file2.delete();
+                partialFile.delete();
             }
         }
-        long length = file2.length();
+        long length = partialFile.length();
         if (length > entry.size) {
-            file2.delete();
+            partialFile.delete();
             length = 0;
         }
         if (entry.url.isEmpty()) {
-            str = "https://huggingface.co/" + pack.repo + "/resolve/" + pack.revision + "/" + entry.path + "?download=true";
+            downloadUrl = "https://huggingface.co/" + pack.repo + "/resolve/" + pack.revision + "/" + entry.path + "?download=true";
         } else {
-            str = entry.url;
+            downloadUrl = entry.url;
         }
-        URL url = new URL(str);
+        URL url = new URL(downloadUrl);
         if (!"https".equals(url.getProtocol())) {
             throw new IOException("语音包链接无效");
         }
@@ -386,7 +383,7 @@ final class VoicePacks {
         httpURLConnection.setConnectTimeout(15000);
         httpURLConnection.setReadTimeout(25_000);
         if (length > 0) {
-            httpURLConnection.setRequestProperty("Range", "bytes=" + length + LanguageTag.SEP);
+            httpURLConnection.setRequestProperty("Range", "bytes=" + length + "-");
         }
         try {
             int responseCode = httpURLConnection.getResponseCode();
@@ -399,32 +396,32 @@ final class VoicePacks {
             if (responseCode == 206) {
                 String headerField = httpURLConnection.getHeaderField("Content-Range");
                 if (headerField != null) {
-                    if (headerField.startsWith("bytes " + length + LanguageTag.SEP)) {
+                    if (headerField.startsWith("bytes " + length + "-")) {
                     }
                 }
-                file2.delete();
+                partialFile.delete();
                 throw new IOException("语音包断点无效，请重试");
             }
             InputStream inputStream = httpURLConnection.getInputStream();
             try {
-                FileOutputStream fileOutputStream = new FileOutputStream(file2, length > 0);
+                FileOutputStream output = new FileOutputStream(partialFile, length > 0);
                 try {
-                    byte[] bArr = new byte[65536];
+                    byte[] buffer = new byte[65536];
                     while (true) {
-                        int i = inputStream.read(bArr);
-                        if (i != -1) {
+                        int bytesRead = inputStream.read(buffer);
+                        if (bytesRead != -1) {
                             if (this.cancel) {
                                 throw new IOException("已暂停");
                             }
-                            length += (long) i;
+                            length += (long) bytesRead;
                             if (length > entry.size) {
                                 throw new IOException("语音包大小异常");
                             }
-                            fileOutputStream.write(bArr, 0, i);
+                            output.write(buffer, 0, bytesRead);
                             count.update(length);
                         } else {
-                            fileOutputStream.getFD().sync();
-                            fileOutputStream.close();
+                            output.getFD().sync();
+                            output.close();
                             if (inputStream != null) {
                                 inputStream.close();
                             }
@@ -433,11 +430,11 @@ final class VoicePacks {
                             if (length != entry.size) {
                                 throw new IOException("下载中断，点按重试");
                             }
-                            if (!matches(file2, entry)) {
-                                file2.delete();
+                            if (!matches(partialFile, entry)) {
+                                partialFile.delete();
                                 throw new IOException("语音包校验失败，请重试");
                             }
-                            if (!file2.renameTo(file)) {
+                            if (!partialFile.renameTo(file)) {
                                 throw new IOException("无法保存语音包");
                             }
                             return;
@@ -445,7 +442,7 @@ final class VoicePacks {
                     }
                 } catch (Throwable th) {
                     try {
-                        fileOutputStream.close();
+                        output.close();
                     } catch (Throwable th2) {
                         th.addSuppressed(th2);
                     }

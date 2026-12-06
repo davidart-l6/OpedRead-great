@@ -39,7 +39,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class SpeechService extends Service {
     private static final String BOOK = "book";
     private static final String CHANNEL = "reading";
@@ -92,7 +91,7 @@ public final class SpeechService extends Service {
     private final ExecutorService engineThread = Executors.newSingleThreadExecutor(SpeechService::synthesisThread);
     private final AudioAttributes attributes = new AudioAttributes.Builder().setUsage(1).setContentType(1).build();
     private final Runnable sleep = this::sleepFinished;
-    private final BroadcastReceiver headphones = new AnonymousClass1();
+    private final BroadcastReceiver headphones = new HeadphoneDisconnectReceiver();
     private Status status = Status.IDLE;
     private String source = "";
     private String voice = "";
@@ -109,92 +108,9 @@ public final class SpeechService extends Service {
         ERROR
     }
 
-    public static /* synthetic */ void $r8$lambda$fU9giGvQKCAOxTSgZL5xqRjSlBY(SpeechService speechService, int i) {
-        speechService.focusChanged(i);
-    }
-
-    @Override // android.app.Service
+    @Override
     public IBinder onBind(Intent intent) {
         return null;
-    }
-
-    static /* synthetic */ boolean access$000(SpeechService speechService) {
-        return speechService.wanted;
-    }
-
-    static /* synthetic */ void access$100(SpeechService speechService, String str) {
-        speechService.pause(str);
-    }
-
-    static /* synthetic */ LocalPlayback access$1002(SpeechService speechService, LocalPlayback localPlayback) {
-        speechService.localPlayback = localPlayback;
-        return localPlayback;
-    }
-
-    static /* synthetic */ void access$1100(SpeechService speechService, Throwable th) {
-        speechService.handleEngineFailure(th);
-    }
-
-    static /* synthetic */ String access$1200(SpeechService speechService) {
-        return speechService.text;
-    }
-
-    static /* synthetic */ void access$1300(SpeechService speechService, String str) {
-        speechService.finish(str);
-    }
-
-    static /* synthetic */ Handler access$1400(SpeechService speechService) {
-        return speechService.main;
-    }
-
-    static /* synthetic */ String access$1500(SpeechService speechService) {
-        return speechService.utterance;
-    }
-
-    static /* synthetic */ void access$1600(SpeechService speechService, String str) {
-        speechService.fail(str);
-    }
-
-    static /* synthetic */ void access$1700(SpeechService speechService, Built built) {
-        speechService.completed(built);
-    }
-
-    static /* synthetic */ void access$200(SpeechService speechService) {
-        speechService.resume();
-    }
-
-    static /* synthetic */ void access$300(SpeechService speechService) {
-        speechService.stop();
-    }
-
-    static /* synthetic */ void access$400(SpeechService speechService, int i) {
-        speechService.jumpChapter(i);
-    }
-
-    static /* synthetic */ int access$500(SpeechService speechService) {
-        return speechService.generation;
-    }
-
-    static /* synthetic */ Built access$600(SpeechService speechService) {
-        return speechService.current;
-    }
-
-    static /* synthetic */ Built access$602(SpeechService speechService, Built built) {
-        speechService.current = built;
-        return built;
-    }
-
-    static /* synthetic */ int access$702(SpeechService speechService, int i) {
-        speechService.position = i;
-        return i;
-    }
-
-    static /* synthetic */ void access$800(SpeechService speechService) {
-        speechService.playing();
-    }
-
-    static /* synthetic */ void access$900(SpeechService speechService) {
-        speechService.buffer();
     }
 
     static final class State {
@@ -206,14 +122,14 @@ public final class SpeechService extends Service {
         final Status status;
         final long timer;
 
-        State(long j, int i, int i2, Status status, String str, String str2, long j2) {
-            this.book = j;
-            this.position = i;
-            this.end = i2;
+        State(long book, int position, int end, Status status, String source, String message, long timer) {
+            this.book = book;
+            this.position = position;
+            this.end = end;
             this.status = status;
-            this.source = str;
-            this.message = str2;
-            this.timer = j2;
+            this.source = source;
+            this.message = message;
+            this.timer = timer;
         }
 
         boolean active() {
@@ -227,44 +143,42 @@ public final class SpeechService extends Service {
 
     static VoicePacks.Send watch(Runnable runnable) {
         listeners.add(runnable);
-        return new SpeechService$$ExternalSyntheticLambda16(runnable);
+        return () -> SpeechService.removePlaybackListener(runnable);
     }
 
-    static /* synthetic */ void lambda$watch$0(Runnable runnable) {
+    static void removePlaybackListener(Runnable runnable) {
         listeners.remove(runnable);
     }
 
-    static void command(Context context, String str, long j, int i) {
-        Intent intentPutExtra = new Intent(context, (Class<?>) SpeechService.class).setAction(str).putExtra(BOOK, j).putExtra(POSITION, i);
-        if (str.equals(PLAY) || str.equals(TOGGLE)) {
+    static void command(Context context, String actionName, long bookId, int offset) {
+        Intent intentPutExtra = new Intent(context, SpeechService.class).setAction(actionName).putExtra(BOOK, bookId).putExtra(POSITION, offset);
+        if (actionName.equals(PLAY) || actionName.equals(TOGGLE)) {
             context.startForegroundService(intentPutExtra);
         } else {
             context.startService(intentPutExtra);
         }
     }
 
-    static void timer(Context context, int i) {
-        context.startService(new Intent(context, (Class<?>) SpeechService.class).setAction(TIMER).putExtra(MINUTES, i));
+    static void timer(Context context, int minutes) {
+        context.startService(new Intent(context, SpeechService.class).setAction(TIMER).putExtra(MINUTES, minutes));
     }
 
     static Thread synthesisThread(Runnable runnable) {
         return new Thread(runnable, "Narration synthesis");
     }
 
-    /* JADX INFO: renamed from: com.opedread.SpeechService$1, reason: invalid class name */
-    class AnonymousClass1 extends BroadcastReceiver {
-        AnonymousClass1() {
+    class HeadphoneDisconnectReceiver extends BroadcastReceiver {
+        HeadphoneDisconnectReceiver() {
         }
 
-        @Override // android.content.BroadcastReceiver
+        @Override
         public void onReceive(Context context, Intent intent) {
-            if (SpeechService.access$000(SpeechService.this) && "android.media.AUDIO_BECOMING_NOISY".equals(intent.getAction())) {
-                SpeechService.access$100(SpeechService.this, AppLanguage.text("音频输出已断开"));
+            if (SpeechService.this.wanted && "android.media.AUDIO_BECOMING_NOISY".equals(intent.getAction())) {
+                SpeechService.this.pause(AppLanguage.text("音频输出已断开"));
             }
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
     static final class Built {
         final Synthesis.Chunk chunk;
         final File file;
@@ -282,7 +196,7 @@ public final class SpeechService extends Service {
         }
     }
 
-    @Override // android.app.Service
+    @Override
     public void onCreate() {
         super.onCreate();
         AppLanguage.init(this);
@@ -295,7 +209,7 @@ public final class SpeechService extends Service {
         notificationChannel.setShowBadge(false);
         this.notices.createNotificationChannel(notificationChannel);
         this.manager = (AudioManager) getSystemService(AudioManager.class);
-        this.focus = new AudioFocusRequest.Builder(1).setAudioAttributes(this.attributes).setWillPauseWhenDucked(true).setOnAudioFocusChangeListener(new SpeechService$$ExternalSyntheticLambda15(this), this.main).build();
+        this.focus = new AudioFocusRequest.Builder(1).setAudioAttributes(this.attributes).setWillPauseWhenDucked(true).setOnAudioFocusChangeListener(focusChange -> this.focusChanged(focusChange), this.main).build();
         PowerManager.WakeLock wakeLockNewWakeLock = ((PowerManager) getSystemService(PowerManager.class)).newWakeLock(1, "OpedRead:playback");
         this.wake = wakeLockNewWakeLock;
         wakeLockNewWakeLock.setReferenceCounted(false);
@@ -307,97 +221,92 @@ public final class SpeechService extends Service {
         MediaSession mediaSession = new MediaSession(this, "OpedRead");
         this.session = mediaSession;
         mediaSession.setFlags(3);
-        this.session.setCallback(new AnonymousClass2(), this.main);
+        this.session.setCallback(new MediaSessionControls(), this.main);
         this.session.setSessionActivity(open(0L));
-        File[] fileArrListFiles = new File(getCacheDir(), "narration").listFiles();
-        if (fileArrListFiles != null) {
-            for (File file : fileArrListFiles) {
+        File[] staleAudio = new File(getCacheDir(), "narration").listFiles();
+        if (staleAudio != null) {
+            for (File file : staleAudio) {
                 file.delete();
             }
         }
     }
 
-    /* JADX INFO: renamed from: com.opedread.SpeechService$2, reason: invalid class name */
-    class AnonymousClass2 extends MediaSession.Callback {
-        AnonymousClass2() {
+    class MediaSessionControls extends MediaSession.Callback {
+        MediaSessionControls() {
         }
 
-        @Override // android.media.session.MediaSession.Callback
+        @Override
         public void onPlay() {
-            SpeechService.access$200(SpeechService.this);
+            SpeechService.this.resume();
         }
 
-        @Override // android.media.session.MediaSession.Callback
+        @Override
         public void onPause() {
-            SpeechService.access$100(SpeechService.this, "");
+            SpeechService.this.pause("");
         }
 
-        @Override // android.media.session.MediaSession.Callback
+        @Override
         public void onStop() {
-            SpeechService.access$300(SpeechService.this);
+            SpeechService.this.stop();
         }
 
-        @Override // android.media.session.MediaSession.Callback
+        @Override
         public void onSkipToPrevious() {
-            SpeechService.access$400(SpeechService.this, -1);
+            SpeechService.this.jumpChapter(-1);
         }
 
-        @Override // android.media.session.MediaSession.Callback
+        @Override
         public void onSkipToNext() {
-            SpeechService.access$400(SpeechService.this, 1);
+            SpeechService.this.jumpChapter(1);
         }
     }
 
-    /* JADX WARN: Can't fix incorrect switch cases order, some code will duplicate */
-    @Override // android.app.Service
-    public int onStartCommand(Intent intent, int i, int i2) {
-        BookStore.Book book;
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null || intent.getAction() == null) {
             stopSelf();
-            return 2;
+            return START_NOT_STICKY;
         }
-        String action = intent.getAction();
-        action.hashCode();
-        switch (action) {
+        switch (intent.getAction()) {
             case "previous":
                 jumpChapter(-1);
-                return 2;
+                break;
             case "reload":
-                if (this.wanted && (book = this.book) != null) {
-                    start(book.id, this.position);
+                if (wanted && book != null) {
+                    start(book.id, position);
                 }
-                return 2;
+                break;
             case "toggle":
-                if (this.wanted) {
+                if (wanted) {
                     pause("");
                 } else {
                     resume();
                 }
-                return 2;
+                break;
             case "next":
                 jumpChapter(1);
-                return 2;
+                break;
             case "play":
                 start(intent.getLongExtra(BOOK, 0L), intent.getIntExtra(POSITION, 0));
-                return 2;
+                break;
             case "seek":
-                BookStore.Book book2 = this.book;
-                if (book2 != null && book2.id == intent.getLongExtra(BOOK, 0L)) {
+                if (book != null && book.id == intent.getLongExtra(BOOK, 0L)) {
                     seek(intent.getIntExtra(POSITION, 0));
                 }
-                return 2;
+                break;
             case "stop":
                 stop();
-                return 2;
+                break;
             case "pause":
                 pause("");
-                return 2;
+                break;
             case "timer":
                 setTimer(intent.getIntExtra(MINUTES, 0));
-                return 2;
+                break;
             default:
-                return 2;
+                break;
         }
+        return START_NOT_STICKY;
     }
 
     private void resume() {
@@ -408,30 +317,29 @@ public final class SpeechService extends Service {
         start(book == null ? this.preferences.getLong("last.played", 0L) : book.id, this.book == null ? -1 : this.position);
     }
 
-    private void start(long j, int i) {
-        BookStore.Book book;
+    private void start(long requestedBook, int requestedPosition) {
         invalidate();
-        SpeechTiming.mark("request", "book=" + j + " offset=" + i);
-        BookStore.Book book2 = this.book;
-        if (j != (book2 == null ? 0L : book2.id)) {
+        SpeechTiming.mark("request", "book=" + requestedBook + " offset=" + requestedPosition);
+        BookStore.Book loadedBook = this.book;
+        if (requestedBook != (loadedBook == null ? 0L : loadedBook.id)) {
             this.book = null;
             this.text = null;
         }
-        this.requestedBook = j;
+        this.requestedBook = requestedBook;
         this.wanted = true;
         this.note = "";
         this.status = Status.BUFFERING;
-        this.position = Math.max(0, i);
+        this.position = Math.max(0, requestedPosition);
         this.session.setActive(true);
         try {
             enterForeground();
             publish();
-            if (j == 0) {
+            if (requestedBook == 0) {
                 stop();
                 return;
             }
             if (!this.hasFocus) {
-                if (this.manager.requestAudioFocus(this.focus) != 1) {
+                if (this.manager.requestAudioFocus(this.focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                     fail(AppLanguage.text("音频暂时不可用，请稍后重试"));
                     return;
                 }
@@ -440,75 +348,66 @@ public final class SpeechService extends Service {
             if (!this.wake.isHeld()) {
                 this.wake.acquire();
             }
-            long j2 = this.deadline;
-            if (j2 > 0 && j2 <= SystemClock.elapsedRealtime()) {
+            if (deadline > 0 && deadline <= SystemClock.elapsedRealtime()) {
                 this.deadline = 0L;
                 this.main.removeCallbacks(this.sleep);
             }
             if (this.deadline == 0) {
-                int i2 = this.preferences.getInt("pending.timer", 0);
+                int pendingTimerMinutes = preferences.getInt("pending.timer", 0);
                 this.preferences.edit().remove("pending.timer").apply();
-                if (i2 > 0) {
-                    setTimer(i2);
+                if (pendingTimerMinutes > 0) {
+                    setTimer(pendingTimerMinutes);
                 }
             }
-            if (this.text != null && (book = this.book) != null && book.id == j) {
-                prepared(this.book, this.text, i);
+            if (text != null && book != null && book.id == requestedBook) {
+                prepared(book, text, requestedPosition);
             } else {
-                BookStore.IO.execute(new SpeechService$$ExternalSyntheticLambda14(this, j, this.generation, i));
+                int requestGeneration = generation;
+                BookStore.IO.execute(() -> loadNarrationBook(requestedBook, requestGeneration, requestedPosition));
             }
         } catch (RuntimeException unused) {
             fail(AppLanguage.text("请在阅读页点按播放"));
         }
     }
 
-    /* JADX INFO: renamed from: lambda$start$4$com-opedread-SpeechService, reason: not valid java name */
-    /* synthetic */ void m158lambda$start$4$comopedreadSpeechService(long j, int i, int i2) {
+    private void loadNarrationBook(long bookId, int requestGeneration, int requestedPosition) {
         try {
-            long jNow = SpeechTiming.now();
-            BookStore.Book book = this.library.book(j);
-            try {
-                if (book == null) {
-                    throw new IOException(AppLanguage.text("书籍已移除"));
-                }
-                String strText = this.library.text(book);
-                SpeechTiming.since("book_read", jNow, "chars=" + strText.length());
-                this.main.post(() -> completeBookLoad(i, book, strText, i2));
+            long readStartedAt = SpeechTiming.now();
+            BookStore.Book loadedBook = library.book(bookId);
+            if (loadedBook != null) {
+                String bookText = library.text(loadedBook);
+                SpeechTiming.since("book_read", readStartedAt, "chars=" + bookText.length());
+                main.post(() -> {
+                    if (isCurrentNarration(requestGeneration)) {
+                        prepared(loadedBook, bookText, requestedPosition);
+                    }
+                });
                 return;
-            } catch (Exception unused) {
             }
-        } catch (Exception unused2) {
+        } catch (Exception ignored) {
         }
-        this.main.post(() -> reportBookLoadFailure(i));
+        main.post(() -> {
+            if (isCurrentNarration(requestGeneration)) {
+                fail(AppLanguage.text("无法打开这本书"));
+            }
+        });
     }
 
-    void completeBookLoad(int i, BookStore.Book book, String str, int i2) {
-        if (i == this.generation && this.wanted) {
-            prepared(book, str, i2);
-        }
+    private boolean isCurrentNarration(int requestGeneration) {
+        return wanted && generation == requestGeneration;
     }
 
-    void reportBookLoadFailure(int i) {
-        if (i == this.generation && this.wanted) {
-            fail(AppLanguage.text("无法打开这本书"));
-        }
-    }
-
-    private void prepared(BookStore.Book book, String str, int i) {
+    private void prepared(BookStore.Book book, String bookText, int requestedPosition) {
         this.book = book;
-        this.text = str;
-        if (i < 0) {
-            i = book.position;
-        }
-        this.position = i < this.text.length() ? Math.max(0, i) : 0;
-        String strLanguage = Synthesis.language(this.preferences, this.book);
-        this.language = strLanguage;
-        String strSource = Synthesis.source(this.packs, this.preferences, strLanguage);
-        this.source = strSource;
-        this.voice = Synthesis.voice(this.packs, this.preferences, strSource, this.language);
-        this.speed = this.preferences.getFloat("speed", 1.0f);
-        this.preferences.edit().putLong("last.played", this.book.id).apply();
-        this.session.setSessionActivity(open(this.book.id));
+        text = bookText;
+        int resumePosition = requestedPosition < 0 ? book.position : requestedPosition;
+        position = resumePosition < bookText.length() ? Math.max(0, resumePosition) : 0;
+        language = Synthesis.language(preferences, book);
+        source = Synthesis.source(packs, preferences, language);
+        voice = Synthesis.voice(packs, preferences, source, language);
+        speed = preferences.getFloat("speed", 1.0f);
+        preferences.edit().putLong("last.played", book.id).apply();
+        session.setSessionActivity(open(book.id));
         metadata();
         publish();
         startNarration();
@@ -520,56 +419,58 @@ public final class SpeechService extends Service {
             advance();
             return;
         }
-        int i = this.generation;
         VoiceVoxEngine.Tuning tuning = "voicevox".equals(this.source) ? VoiceVoxEngine.Tuning.read(this.preferences) : VoiceVoxEngine.Tuning.STANDARD;
-        this.localPlayback = new LocalPlayback(LocalVoice.get(this), this.book, this.text, this.position, this.source, this.voice, this.language, this.speed, tuning, this.main, this.attributes, new AnonymousClass3(i));
+        this.localPlayback = new LocalPlayback(LocalVoice.get(this), this.book, this.text, this.position,
+                this.source, this.voice, this.language, this.speed, tuning, this.main, this.attributes,
+                new LocalNarrationListener(generation));
         LocalPlayback.Resume resume = this.localResume;
         this.localResume = null;
-        this.localPlayback.start((resume == null || resume.usable(this.book, this.position, this.source, this.voice, this.language, this.speed, tuning)) ? resume : null);
+        this.localPlayback.start(resume != null && resume.usable(book, position, source, voice, language, speed, tuning)
+                ? resume : null);
     }
 
-    /* JADX INFO: renamed from: com.opedread.SpeechService$3, reason: invalid class name */
-    class AnonymousClass3 implements LocalPlayback.Listener {
-        final /* synthetic */ int val$ticket;
+    private final class LocalNarrationListener implements LocalPlayback.Listener {
+        private final int requestGeneration;
 
-        AnonymousClass3(int i) {
-            this.val$ticket = i;
+        LocalNarrationListener(int requestGeneration) {
+            this.requestGeneration = requestGeneration;
         }
 
-        @Override // com.opedread.LocalPlayback.Listener
+        @Override
         public void chunk(Synthesis.Chunk chunk) {
-            if (this.val$ticket == SpeechService.access$500(SpeechService.this) && SpeechService.access$000(SpeechService.this)) {
-                if (SpeechService.access$600(SpeechService.this) != null) {
-                    SpeechTiming.mark("chunk_finished", "offset=" + SpeechService.access$600(SpeechService.this).chunk.start + " end=" + SpeechService.access$600(SpeechService.this).chunk.end);
-                }
-                SpeechService.access$702(SpeechService.this, chunk.start);
-                SpeechService.access$602(SpeechService.this, new Built(chunk, null));
-                SpeechService.access$800(SpeechService.this);
+            if (!isCurrentNarration(requestGeneration)) {
+                return;
+            }
+            if (current != null) {
+                SpeechTiming.mark("chunk_finished", "offset=" + current.chunk.start + " end=" + current.chunk.end);
+            }
+            position = chunk.start;
+            current = new Built(chunk, null);
+            playing();
+        }
+
+        @Override
+        public void starved(int stalledPosition) {
+            if (isCurrentNarration(requestGeneration)) {
+                current = null;
+                position = stalledPosition;
+                buffer();
             }
         }
 
-        @Override // com.opedread.LocalPlayback.Listener
-        public void starved(int i) {
-            if (this.val$ticket == SpeechService.access$500(SpeechService.this) && SpeechService.access$000(SpeechService.this)) {
-                SpeechService.access$602(SpeechService.this, null);
-                SpeechService.access$702(SpeechService.this, i);
-                SpeechService.access$900(SpeechService.this);
+        @Override
+        public void ended(int finalPosition, Throwable failure) {
+            if (!isCurrentNarration(requestGeneration)) {
+                return;
             }
-        }
-
-        @Override // com.opedread.LocalPlayback.Listener
-        public void ended(int i, Throwable th) {
-            if (this.val$ticket == SpeechService.access$500(SpeechService.this) && SpeechService.access$000(SpeechService.this)) {
-                SpeechService.access$1002(SpeechService.this, null);
-                if (th != null) {
-                    SpeechService.access$702(SpeechService.this, i);
-                    SpeechService.access$602(SpeechService.this, null);
-                    SpeechService.access$1100(SpeechService.this, th);
-                } else {
-                    SpeechService speechService = SpeechService.this;
-                    SpeechService.access$702(speechService, SpeechService.access$1200(speechService).length());
-                    SpeechService.access$1300(SpeechService.this, AppLanguage.text("已读完"));
-                }
+            localPlayback = null;
+            if (failure != null) {
+                position = finalPosition;
+                current = null;
+                handleEngineFailure(failure);
+            } else {
+                position = text.length();
+                finish(AppLanguage.text("已读完"));
             }
         }
     }
@@ -578,16 +479,16 @@ public final class SpeechService extends Service {
         if (!this.wanted || this.book == null || this.text == null) {
             return;
         }
-        long jNow = SpeechTiming.now();
+        long splitStartedAt = SpeechTiming.now();
         Synthesis.Chunk next = Synthesis.next(this.text, this.book, this.position, this.language);
-        while (next != null && next.words.codePoints().noneMatch(new NarrationText$$ExternalSyntheticLambda0())) {
-            int i = next.end;
-            this.position = i;
-            next = Synthesis.next(this.text, this.book, i, this.language);
+        while (next != null && next.words.codePoints().noneMatch(Character::isLetterOrDigit)) {
+            int nextOffset = next.end;
+            this.position = nextOffset;
+            next = Synthesis.next(this.text, this.book, nextOffset, this.language);
         }
-        StringBuilder sb = new StringBuilder("chars=");
-        sb.append(next == null ? 0 : next.words.length());
-        SpeechTiming.since("split", jNow, sb.toString());
+        StringBuilder splitDetails = new StringBuilder("chars=");
+        splitDetails.append(next == null ? 0 : next.words.length());
+        SpeechTiming.since("split", splitStartedAt, splitDetails.toString());
         if (next == null) {
             this.position = this.text.length();
             save();
@@ -626,32 +527,35 @@ public final class SpeechService extends Service {
 
     private void generate(Synthesis.Chunk chunk) {
         this.waiting = true;
-        long jNow = SpeechTiming.now();
-        this.engineThread.execute(new SpeechService$$ExternalSyntheticLambda6(this, this.generation, jNow, chunk, this.voice, this.language, this.speed));
+        long queuedAt = SpeechTiming.now();
+        int requestGeneration = this.generation;
+        String requestedVoice = this.voice;
+        String requestedLanguage = this.language;
+        float requestedSpeed = this.speed;
+        this.engineThread.execute(() -> this.synthesizeRemoteChunk(requestGeneration, queuedAt, chunk, requestedVoice, requestedLanguage, requestedSpeed));
     }
 
-    /* JADX INFO: renamed from: lambda$generate$7$com-opedread-SpeechService, reason: not valid java name */
-    /* synthetic */ void m148lambda$generate$7$comopedreadSpeechService(int i, long j, Synthesis.Chunk chunk, String str, String str2, float f) {
-        if (i != this.generation) {
+    void synthesizeRemoteChunk(int requestGeneration, long queuedAt, Synthesis.Chunk chunk, String requestedVoice, String requestedLanguage, float requestedSpeed) {
+        if (requestGeneration != this.generation) {
             return;
         }
-        SpeechTiming.since("worker_delay", j, "offset=" + chunk.start);
-        File fileMakeRemote = null;
+        SpeechTiming.since("worker_delay", queuedAt, "offset=" + chunk.start);
+        File audioFile = null;
         try {
-            fileMakeRemote = this.synthesis.makeRemote(str, str2, f, chunk.words);
-            this.main.post(new SpeechService$$ExternalSyntheticLambda17(this, i, new Built(chunk, fileMakeRemote), chunk));
+            audioFile = this.synthesis.makeRemote(requestedVoice, requestedLanguage, requestedSpeed, chunk.words);
+            SpeechService.Built renderedChunk = new Built(chunk, audioFile);
+            this.main.post(() -> this.acceptSynthesizedChunk(requestGeneration, renderedChunk, chunk));
         } catch (Exception | LinkageError e) {
-            if (fileMakeRemote != null) {
-                fileMakeRemote.delete();
+            if (audioFile != null) {
+                audioFile.delete();
             }
             Log.w("OpedRead", "Narration engine failed", e);
-            this.main.post(() -> reportSynthesisFailure(i, e));
+            this.main.post(() -> reportSynthesisFailure(requestGeneration, e));
         }
     }
 
-    /* JADX INFO: renamed from: lambda$generate$5$com-opedread-SpeechService, reason: not valid java name */
-    /* synthetic */ void m146lambda$generate$5$comopedreadSpeechService(int i, Built built, Synthesis.Chunk chunk) {
-        if (i != this.generation || !this.wanted) {
+    void acceptSynthesizedChunk(int requestGeneration, Built built, Synthesis.Chunk chunk) {
+        if (requestGeneration != this.generation || !this.wanted) {
             built.delete();
             return;
         }
@@ -669,8 +573,8 @@ public final class SpeechService extends Service {
         this.prefetched = built;
     }
 
-    void reportSynthesisFailure(int i, Throwable th) {
-        if (i == this.generation && this.wanted) {
+    void reportSynthesisFailure(int requestGeneration, Throwable th) {
+        if (requestGeneration == this.generation && this.wanted) {
             this.waiting = false;
             if (this.current == null) {
                 handleEngineFailure(th);
@@ -700,31 +604,30 @@ public final class SpeechService extends Service {
 
     private void playFile(Built built) {
         this.current = built;
-        long jNow = SpeechTiming.now();
+        long prepareStartedAt = SpeechTiming.now();
         MediaPlayer mediaPlayer = new MediaPlayer();
         this.player = mediaPlayer;
         try {
             mediaPlayer.setAudioAttributes(this.attributes);
             mediaPlayer.setDataSource(built.file.getAbsolutePath());
-            int i = this.generation;
-            mediaPlayer.setOnPreparedListener(new SpeechService$$ExternalSyntheticLambda7(this, i, jNow, built));
-            mediaPlayer.setOnCompletionListener(new SpeechService$$ExternalSyntheticLambda8(this, i, built));
-            mediaPlayer.setOnErrorListener(new SpeechService$$ExternalSyntheticLambda9(this, i));
+            int requestGeneration = this.generation;
+            mediaPlayer.setOnPreparedListener(player -> this.startPreparedPlayer(requestGeneration, prepareStartedAt, built, player));
+            mediaPlayer.setOnCompletionListener(player -> this.finishPlayedChunk(requestGeneration, built, player));
+            mediaPlayer.setOnErrorListener((player, errorCode, extraCode) -> this.handlePlayerError(requestGeneration, player, errorCode, extraCode));
             mediaPlayer.prepareAsync();
         } catch (IOException | RuntimeException failure) {
             fail(AppLanguage.text("无法播放这段音频"));
         }
     }
 
-    /* JADX INFO: renamed from: lambda$playFile$8$com-opedread-SpeechService, reason: not valid java name */
-    /* synthetic */ void m150lambda$playFile$8$comopedreadSpeechService(int i, long j, Built built, MediaPlayer mediaPlayer) {
-        if (i == this.generation && this.player == mediaPlayer && this.wanted) {
+    void startPreparedPlayer(int requestGeneration, long prepareStartedAt, Built built, MediaPlayer mediaPlayer) {
+        if (requestGeneration == this.generation && this.player == mediaPlayer && this.wanted) {
             try {
                 mediaPlayer.start();
-                SpeechTiming.since("player_start", j, "offset=" + built.chunk.start);
+                SpeechTiming.since("player_start", prepareStartedAt, "offset=" + built.chunk.start);
                 playing();
                 Synthesis.Chunk next = Synthesis.next(this.text, this.book, built.chunk.end, this.language);
-                if (next == null || !next.words.codePoints().anyMatch(new NarrationText$$ExternalSyntheticLambda0()) || this.waiting) {
+                if (next == null || !next.words.codePoints().anyMatch(Character::isLetterOrDigit) || this.waiting) {
                     return;
                 }
                 generate(next);
@@ -734,16 +637,14 @@ public final class SpeechService extends Service {
         }
     }
 
-    /* JADX INFO: renamed from: lambda$playFile$9$com-opedread-SpeechService, reason: not valid java name */
-    /* synthetic */ void m151lambda$playFile$9$comopedreadSpeechService(int i, Built built, MediaPlayer mediaPlayer) {
-        if (i == this.generation && this.player == mediaPlayer && this.wanted) {
+    void finishPlayedChunk(int requestGeneration, Built built, MediaPlayer mediaPlayer) {
+        if (requestGeneration == this.generation && this.player == mediaPlayer && this.wanted) {
             completed(built);
         }
     }
 
-    /* JADX INFO: renamed from: lambda$playFile$10$com-opedread-SpeechService, reason: not valid java name */
-    /* synthetic */ boolean m149lambda$playFile$10$comopedreadSpeechService(int i, MediaPlayer mediaPlayer, int i2, int i3) {
-        if (i != this.generation || this.player != mediaPlayer) {
+    boolean handlePlayerError(int requestGeneration, MediaPlayer mediaPlayer, int errorCode, int extraCode) {
+        if (requestGeneration != this.generation || this.player != mediaPlayer) {
             return true;
         }
         fail(AppLanguage.text("无法播放这段音频"));
@@ -770,27 +671,27 @@ public final class SpeechService extends Service {
         }
         Set<Voice> voices = this.system.getVoices();
         if (voices != null) {
-            Voice voiceOrElse = voices.stream()
+            Voice selectedSystemVoice = voices.stream()
                     .filter(candidate -> isRequestedVoice(localeForLanguageTag, candidate))
                     .findFirst().orElse(null);
-            if (voiceOrElse == null) {
-                voiceOrElse = voices.stream()
+            if (selectedSystemVoice == null) {
+                selectedSystemVoice = voices.stream()
                         .filter(candidate -> isOfflineVoiceFor(localeForLanguageTag, candidate))
                         .max(Comparator.comparingInt(Voice::getQuality)).orElse(null);
             }
-            if (voiceOrElse != null) {
-                this.system.setVoice(voiceOrElse);
+            if (selectedSystemVoice != null) {
+                this.system.setVoice(selectedSystemVoice);
             }
         }
         this.system.setSpeechRate(this.speed);
         this.system.setPitch(1.0f);
-        StringBuilder sb = new StringBuilder();
-        sb.append(this.generation);
-        sb.append(":");
-        int i = this.utteranceSerial + 1;
-        this.utteranceSerial = i;
-        sb.append(i);
-        this.utterance = sb.toString();
+        StringBuilder utteranceKey = new StringBuilder();
+        utteranceKey.append(this.generation);
+        utteranceKey.append(":");
+        int utteranceNumber = this.utteranceSerial + 1;
+        this.utteranceSerial = utteranceNumber;
+        utteranceKey.append(utteranceNumber);
+        this.utterance = utteranceKey.toString();
         this.current = new Built(chunk, null);
         buffer();
         if (this.system.speak(chunk.words, 0, new Bundle(), this.utterance) == -1) {
@@ -798,18 +699,18 @@ public final class SpeechService extends Service {
         }
     }
 
-    void postSystemReady(int i) {
-        this.main.post(() -> onSystemReady(i));
+    void postSystemReady(int statusCode) {
+        this.main.post(() -> onSystemReady(statusCode));
     }
 
-    void onSystemReady(int i) {
+    void onSystemReady(int statusCode) {
         if (this.destroyed) {
             return;
         }
-        boolean z = i == 0;
-        this.systemReady = z;
-        this.systemFailed = !z;
-        if (z) {
+        boolean initialized = statusCode == 0;
+        this.systemReady = initialized;
+        this.systemFailed = !initialized;
+        if (initialized) {
             configureSystem();
         }
         if (this.wanted && "system".equals(this.source)) {
@@ -831,73 +732,68 @@ public final class SpeechService extends Service {
         return false;
     }
 
-    /* JADX INFO: renamed from: com.opedread.SpeechService$4, reason: invalid class name */
-    class AnonymousClass4 extends UtteranceProgressListener {
-        AnonymousClass4() {
+    class SystemUtteranceListener extends UtteranceProgressListener {
+        SystemUtteranceListener() {
         }
 
-        /* JADX INFO: renamed from: lambda$onStart$0$com-opedread-SpeechService$4, reason: not valid java name */
-        /* synthetic */ void m161lambda$onStart$0$comopedreadSpeechService$4(String str) {
-            if (SpeechService.access$000(SpeechService.this) && str.equals(SpeechService.access$1500(SpeechService.this))) {
-                SpeechService.access$800(SpeechService.this);
+         void startSystemUtterance(String utteranceId) {
+            if (SpeechService.this.wanted && utteranceId.equals(SpeechService.this.utterance)) {
+                SpeechService.this.playing();
             }
         }
 
-        @Override // android.speech.tts.UtteranceProgressListener
-        public void onStart(String str) {
-            SpeechService.access$1400(SpeechService.this).post(new SpeechService$4$$ExternalSyntheticLambda0(this, str));
+        @Override
+        public void onStart(String utteranceId) {
+            SpeechService.this.main.post(() -> this.startSystemUtterance(utteranceId));
         }
 
-        @Override // android.speech.tts.UtteranceProgressListener
-        public void onDone(String str) {
-            SpeechService.access$1400(SpeechService.this).post(new SpeechService$4$$ExternalSyntheticLambda2(this, str));
+        @Override
+        public void onDone(String utteranceId) {
+            SpeechService.this.main.post(() -> this.finishSystemUtterance(utteranceId));
         }
 
-        /* JADX INFO: renamed from: lambda$onDone$1$com-opedread-SpeechService$4, reason: not valid java name */
-        /* synthetic */ void m159lambda$onDone$1$comopedreadSpeechService$4(String str) {
-            if (SpeechService.access$000(SpeechService.this) && str.equals(SpeechService.access$1500(SpeechService.this)) && SpeechService.access$600(SpeechService.this) != null) {
+         void finishSystemUtterance(String utteranceId) {
+            if (SpeechService.this.wanted && utteranceId.equals(SpeechService.this.utterance) && SpeechService.this.current != null) {
                 SpeechService speechService = SpeechService.this;
-                SpeechService.access$1700(speechService, SpeechService.access$600(speechService));
+                speechService.completed(speechService.current);
             }
         }
 
-        @Override // android.speech.tts.UtteranceProgressListener
-        public void onError(String str) {
-            SpeechService.access$1400(SpeechService.this).post(new SpeechService$4$$ExternalSyntheticLambda1(this, str));
+        @Override
+        public void onError(String utteranceId) {
+            SpeechService.this.main.post(() -> this.failSystemUtterance(utteranceId));
         }
 
-        /* JADX INFO: renamed from: lambda$onError$2$com-opedread-SpeechService$4, reason: not valid java name */
-        /* synthetic */ void m160lambda$onError$2$comopedreadSpeechService$4(String str) {
-            if (SpeechService.access$000(SpeechService.this) && str.equals(SpeechService.access$1500(SpeechService.this))) {
-                SpeechService.access$1600(SpeechService.this, AppLanguage.text("系统语音出错，请检查语音数据"));
+         void failSystemUtterance(String utteranceId) {
+            if (SpeechService.this.wanted && utteranceId.equals(SpeechService.this.utterance)) {
+                SpeechService.this.fail(AppLanguage.text("系统语音出错，请检查语音数据"));
             }
         }
 
-        @Override // android.speech.tts.UtteranceProgressListener
-        public void onError(String str, int i) {
-            onError(str);
+        @Override
+        public void onError(String utteranceId, int errorCode) {
+            onError(utteranceId);
         }
     }
 
     private void configureSystem() {
         this.system.setAudioAttributes(this.attributes);
-        this.system.setOnUtteranceProgressListener(new AnonymousClass4());
+        this.system.setOnUtteranceProgressListener(new SystemUtteranceListener());
     }
 
-    /* JADX WARN: Code duplicated, block: B:8:0x003f  */
     private void playing() {
         this.status = Status.PLAYING;
         SpeechTiming.mark("playing", "offset=" + this.position + " source=" + this.source);
-        long jElapsedRealtime = SystemClock.elapsedRealtime();
+        long nowMillis = SystemClock.elapsedRealtime();
         if (LocalVoice.isLocal(this.source)) {
-            long j = this.lastPlayingSave;
-            if (j == 0 || jElapsedRealtime - j >= 5000) {
+            long lastSavedAt = this.lastPlayingSave;
+            if (lastSavedAt == 0 || nowMillis - lastSavedAt >= 5000) {
                 save();
-                this.lastPlayingSave = jElapsedRealtime;
+                this.lastPlayingSave = nowMillis;
             }
         } else {
             save();
-            this.lastPlayingSave = jElapsedRealtime;
+            this.lastPlayingSave = nowMillis;
         }
         publish();
         notifyPlayback();
@@ -914,13 +810,13 @@ public final class SpeechService extends Service {
         advance();
     }
 
-    private void seek(int i) {
+    private void seek(int requestedPosition) {
         if (this.book == null || this.text == null) {
             return;
         }
         this.localResume = null;
         invalidate();
-        this.position = Math.max(0, Math.min(i, this.text.length()));
+        this.position = Math.max(0, Math.min(requestedPosition, this.text.length()));
         save();
         metadata();
         if (this.wanted) {
@@ -933,42 +829,42 @@ public final class SpeechService extends Service {
         }
     }
 
-    private void jumpChapter(int i) {
+    private void jumpChapter(int chapterDelta) {
         BookStore.Book book = this.book;
         if (book == null) {
             return;
         }
-        seek(this.book.chapters.get(Math.max(0, Math.min(this.book.chapters.size() - 1, book.chapterAt(this.position) + i))).start);
+        seek(this.book.chapters.get(Math.max(0, Math.min(this.book.chapters.size() - 1, book.chapterAt(this.position) + chapterDelta))).start);
     }
 
-    private void setTimer(int i) {
+    private void setTimer(int minutes) {
         this.main.removeCallbacks(this.sleep);
-        long jElapsedRealtime = i > 0 ? SystemClock.elapsedRealtime() + (((long) i) * 60000) : 0L;
-        this.deadline = jElapsedRealtime;
-        if (jElapsedRealtime > 0) {
-            this.main.postDelayed(this.sleep, ((long) i) * 60000);
+        long stopAtMillis = minutes > 0 ? SystemClock.elapsedRealtime() + (((long) minutes) * 60000) : 0L;
+        this.deadline = stopAtMillis;
+        if (stopAtMillis > 0) {
+            this.main.postDelayed(this.sleep, ((long) minutes) * 60000);
         }
         publish();
         notifyPlayback();
     }
 
     private void sleepFinished() {
-        long j = this.deadline;
-        if (j == 0) {
+        long stopAtMillis = this.deadline;
+        if (stopAtMillis == 0) {
             return;
         }
-        long jElapsedRealtime = j - SystemClock.elapsedRealtime();
-        if (jElapsedRealtime > 0) {
-            this.main.postDelayed(this.sleep, jElapsedRealtime);
+        long remainingMillis = stopAtMillis - SystemClock.elapsedRealtime();
+        if (remainingMillis > 0) {
+            this.main.postDelayed(this.sleep, remainingMillis);
         } else {
             this.deadline = 0L;
             pause(AppLanguage.text("定时已停止"));
         }
     }
 
-    private void focusChanged(int i) {
+    private void focusChanged(int focusChange) {
         if (this.wanted) {
-            if (i == -1 || i == -2 || i == -3) {
+            if (focusChange == -1 || focusChange == -2 || focusChange == -3) {
                 pause(AppLanguage.text("朗读已暂停"));
             }
         }
@@ -1010,7 +906,7 @@ public final class SpeechService extends Service {
         }
     }
 
-    private void pause(String str) {
+    private void pause(String message) {
         LocalPlayback localPlayback = this.localPlayback;
         if (localPlayback != null) {
             LocalPlayback.Resume resumeCancel = localPlayback.cancel(true);
@@ -1019,28 +915,28 @@ public final class SpeechService extends Service {
                 this.position = resumeCancel.offset;
             }
             this.localPlayback = null;
-            String str2 = this.text;
-            if (str2 != null && this.position >= str2.length()) {
+            String bookText = this.text;
+            if (bookText != null && this.position >= bookText.length()) {
                 finish(AppLanguage.text("已读完"));
                 return;
             }
         }
-        hold(Status.PAUSED, str);
+        hold(Status.PAUSED, message);
     }
 
-    private void fail(String str) {
-        hold(Status.ERROR, AppLanguage.message(str));
+    private void fail(String rawMessage) {
+        hold(Status.ERROR, AppLanguage.message(rawMessage));
     }
 
-    private void finish(String str) {
-        hold(Status.FINISHED, str);
+    private void finish(String message) {
+        hold(Status.FINISHED, message);
     }
 
-    private void hold(Status status, String str) {
+    private void hold(Status status, String message) {
         this.wanted = false;
         invalidate();
         this.status = status;
-        this.note = str;
+        this.note = message;
         save();
         if (this.wake.isHeld()) {
             this.wake.release();
@@ -1071,40 +967,40 @@ public final class SpeechService extends Service {
 
     private void save() {
         BookStore.Book book = this.book;
-        int i = this.position;
+        int savedOffset = this.position;
         if (book != null) {
-            BookStore.IO.execute(() -> persistPosition(book, i));
+            BookStore.IO.execute(() -> persistPosition(book, savedOffset));
         }
     }
 
-    void persistPosition(BookStore.Book book, int i) {
-        this.library.savePosition(book, i);
+    void persistPosition(BookStore.Book book, int savedOffset) {
+        this.library.savePosition(book, savedOffset);
     }
 
     private void publish() {
         BookStore.Book book = this.book;
-        long j = book == null ? this.requestedBook : book.id;
-        int i = this.position;
+        long bookId = book == null ? this.requestedBook : book.id;
+        int publishedPosition = this.position;
         Built built = this.current;
-        snapshot = new State(j, i, built == null ? i : built.chunk.end, this.status, this.source, this.note, this.deadline);
-        int i2 = this.status == Status.PAUSED ? 2 : 0;
+        snapshot = new State(bookId, publishedPosition, built == null ? publishedPosition : built.chunk.end, this.status, this.source, this.note, this.deadline);
+        int platformState = this.status == Status.PAUSED ? 2 : 0;
         if (this.status == Status.PLAYING) {
-            i2 = 3;
+            platformState = 3;
         }
         if (this.status == Status.BUFFERING) {
-            i2 = 6;
+            platformState = 6;
         }
         if (this.status == Status.FINISHED) {
-            i2 = 1;
+            platformState = 1;
         }
         if (this.status == Status.ERROR) {
-            i2 = 7;
+            platformState = 7;
         }
-        this.session.setPlaybackState(new PlaybackState.Builder().setActions(567L).setState(i2, -1L, this.status == Status.PLAYING ? this.speed : 0.0f).build());
+        this.session.setPlaybackState(new PlaybackState.Builder().setActions(567L).setState(platformState, -1L, this.status == Status.PLAYING ? this.speed : 0.0f).build());
         metadata();
-        Iterator<Runnable> it = listeners.iterator();
-        while (it.hasNext()) {
-            it.next().run();
+        Iterator<Runnable> listenerIterator = listeners.iterator();
+        while (listenerIterator.hasNext()) {
+            listenerIterator.next().run();
         }
     }
 
@@ -1115,34 +1011,34 @@ public final class SpeechService extends Service {
         this.session.setMetadata(new MediaMetadata.Builder().putString("android.media.metadata.TITLE", this.book.title).putString("android.media.metadata.ARTIST", this.book.chapters.get(this.book.chapterAt(this.position)).title).build());
     }
 
-    private PendingIntent open(long j) {
-        return PendingIntent.getActivity(this, 10, new Intent(this, (Class<?>) MainActivity.class).setFlags(603979776).putExtra(BOOK, j), 201326592);
+    private PendingIntent open(long bookId) {
+        return PendingIntent.getActivity(this, 10, new Intent(this, MainActivity.class).setFlags(603979776).putExtra(BOOK, bookId), 201326592);
     }
 
-    private PendingIntent command(String str, int i, boolean z) {
-        Intent action = new Intent(this, (Class<?>) SpeechService.class).setAction(str);
-        if (z) {
-            return PendingIntent.getForegroundService(this, i, action, 67108864);
+    private PendingIntent command(String actionName, int offset, boolean startInForeground) {
+        Intent action = new Intent(this, SpeechService.class).setAction(actionName);
+        if (startInForeground) {
+            return PendingIntent.getForegroundService(this, offset, action, 67108864);
         }
-        return PendingIntent.getService(this, i, action, 67108864);
+        return PendingIntent.getService(this, offset, action, 67108864);
     }
 
     private Notification notification() {
         BookStore.Book book = this.book;
-        String str = book == null ? "OpedRead" : book.title;
-        BookStore.Book book2 = this.book;
-        String strText = book2 == null ? AppLanguage.text("正在打开") : book2.chapters.get(this.book.chapterAt(this.position)).title;
+        String notificationTitle = book == null ? "OpedRead" : book.title;
+        BookStore.Book chapterBook = this.book;
+        String chapterTitle = chapterBook == null ? AppLanguage.text("正在打开") : chapterBook.chapters.get(this.book.chapterAt(this.position)).title;
         if (this.status == Status.BUFFERING) {
-            strText = AppLanguage.text("正在准备朗读");
+            chapterTitle = AppLanguage.text("正在准备朗读");
         }
         if (!this.note.isEmpty() && !this.wanted) {
-            strText = this.note;
+            chapterTitle = this.note;
         }
-        Notification.Builder onlyAlertOnce = new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_media_book).setContentTitle(str).setContentText(strText).setShowWhen(false).setVisibility(1).setOnlyAlertOnce(true);
-        BookStore.Book book3 = this.book;
-        Notification.Builder builderAddAction = onlyAlertOnce.setContentIntent(open(book3 == null ? this.requestedBook : book3.id)).setDeleteIntent(command(STOP, 15, false)).setOngoing(this.wanted).addAction(new Notification.Action.Builder(R.drawable.ic_media_back, AppLanguage.text("上一章"), command(PREVIOUS, 11, false)).build());
-        boolean z = this.wanted;
-        return builderAddAction.addAction(new Notification.Action.Builder(z ? R.drawable.ic_media_pause : R.drawable.ic_media_play, z ? AppLanguage.text("暂停") : AppLanguage.text("播放"), z ? command(PAUSE, 12, false) : command(TOGGLE, 13, true)).build()).addAction(new Notification.Action.Builder(R.drawable.ic_media_next, AppLanguage.text("下一章"), command(NEXT, 14, false)).build()).setStyle(new Notification.MediaStyle().setMediaSession(this.session.getSessionToken()).setShowActionsInCompactView(0, 1, 2)).build();
+        Notification.Builder onlyAlertOnce = new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_media_book).setContentTitle(notificationTitle).setContentText(chapterTitle).setShowWhen(false).setVisibility(1).setOnlyAlertOnce(true);
+        BookStore.Book notificationBook = this.book;
+        Notification.Builder builderAddAction = onlyAlertOnce.setContentIntent(open(notificationBook == null ? this.requestedBook : notificationBook.id)).setDeleteIntent(command(STOP, 15, false)).setOngoing(this.wanted).addAction(new Notification.Action.Builder(R.drawable.ic_media_back, AppLanguage.text("上一章"), command(PREVIOUS, 11, false)).build());
+        boolean narrating = this.wanted;
+        return builderAddAction.addAction(new Notification.Action.Builder(narrating ? R.drawable.ic_media_pause : R.drawable.ic_media_play, narrating ? AppLanguage.text("暂停") : AppLanguage.text("播放"), narrating ? command(PAUSE, 12, false) : command(TOGGLE, 13, true)).build()).addAction(new Notification.Action.Builder(R.drawable.ic_media_next, AppLanguage.text("下一章"), command(NEXT, 14, false)).build()).setStyle(new Notification.MediaStyle().setMediaSession(this.session.getSessionToken()).setShowActionsInCompactView(0, 1, 2)).build();
     }
 
     private void enterForeground() {
@@ -1161,7 +1057,7 @@ public final class SpeechService extends Service {
         }
     }
 
-    @Override // android.app.Service
+    @Override
     public void onDestroy() {
         this.destroyed = true;
         invalidate();

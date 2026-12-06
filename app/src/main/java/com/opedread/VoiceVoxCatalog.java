@@ -14,7 +14,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/* JADX INFO: loaded from: classes.dex */
 final class VoiceVoxCatalog {
     private static final String DICTIONARY_ID = "voicevox-open-jtalk";
     private static final String MODEL_PREFIX = "voicevox-vvm-";
@@ -30,10 +29,10 @@ final class VoiceVoxCatalog {
         final String note;
         final String url;
 
-        private Terms(JSONObject jSONObject) throws JSONException {
-            this.credit = jSONObject.getString("credit");
-            this.note = jSONObject.getString("note");
-            this.url = jSONObject.getString("terms");
+        private Terms(JSONObject metadata) throws JSONException {
+            this.credit = metadata.getString("credit");
+            this.note = metadata.getString("note");
+            this.url = metadata.getString("terms");
         }
     }
 
@@ -43,10 +42,10 @@ final class VoiceVoxCatalog {
         final VoicePacks.Pack pack;
         final String role;
 
-        private Style(JSONObject jSONObject, VoicePacks.Pack pack) throws JSONException {
-            this.id = Integer.parseInt(jSONObject.getString("id"));
-            this.name = jSONObject.getString("character") + " · " + jSONObject.getString("style");
-            this.role = jSONObject.getString("role");
+        private Style(JSONObject metadata, VoicePacks.Pack pack) throws JSONException {
+            this.id = Integer.parseInt(metadata.getString("id"));
+            this.name = metadata.getString("character") + " · " + metadata.getString("style");
+            this.role = metadata.getString("role");
             this.pack = pack;
         }
     }
@@ -59,25 +58,25 @@ final class VoiceVoxCatalog {
         this.roles = Collections.EMPTY_MAP;
     }
 
-    private VoiceVoxCatalog(JSONObject jSONObject) throws JSONException {
-        this.dictionary = new VoicePacks.Pack(jSONObject.getJSONObject("dictionary"));
-        this.dictionaryData = new VoiceVoxDictionary(jSONObject.getJSONObject("dictionaryFiles"));
+    private VoiceVoxCatalog(JSONObject metadata) throws JSONException {
+        this.dictionary = new VoicePacks.Pack(metadata.getJSONObject("dictionary"));
+        this.dictionaryData = new VoiceVoxDictionary(metadata.getJSONObject("dictionaryFiles"));
         this.styles = new LinkedHashMap();
         this.roles = new LinkedHashMap();
         ArrayList arrayList = new ArrayList();
-        JSONArray jSONArray = jSONObject.getJSONArray("models");
-        for (int i = 0; i < jSONArray.length(); i++) {
-            JSONObject jSONObject2 = jSONArray.getJSONObject(i);
+        JSONArray entries = metadata.getJSONArray("models");
+        for (int index = 0; index < entries.length(); index++) {
+            JSONObject jSONObject2 = entries.getJSONObject(index);
             VoicePacks.Pack pack = new VoicePacks.Pack(jSONObject2);
             arrayList.add(pack);
             JSONArray jSONArray2 = jSONObject2.getJSONArray("styles");
-            for (int i2 = 0; i2 < jSONArray2.length(); i2++) {
-                Style style = new Style(jSONArray2.getJSONObject(i2), pack);
+            for (int styleIndex = 0; styleIndex < jSONArray2.length(); styleIndex++) {
+                Style style = new Style(jSONArray2.getJSONObject(styleIndex), pack);
                 this.styles.put(Integer.toString(style.id), style);
             }
         }
         this.models = Collections.unmodifiableList(arrayList);
-        JSONObject jSONObject3 = jSONObject.getJSONObject("roles");
+        JSONObject jSONObject3 = metadata.getJSONObject("roles");
         Iterator<String> itKeys = jSONObject3.keys();
         while (itKeys.hasNext()) {
             String next = itKeys.next();
@@ -94,32 +93,32 @@ final class VoiceVoxCatalog {
         }
     }
 
-    static boolean isDictionary(String str) {
-        return DICTIONARY_ID.equals(str);
+    static boolean isDictionary(String packId) {
+        return DICTIONARY_ID.equals(packId);
     }
 
-    static boolean isModel(String str) {
-        return str.startsWith(MODEL_PREFIX);
+    static boolean isModel(String packId) {
+        return packId.startsWith(MODEL_PREFIX);
     }
 
-    static boolean isPack(String str) {
-        return isDictionary(str) || isModel(str);
+    static boolean isPack(String packId) {
+        return isDictionary(packId) || isModel(packId);
     }
 
-    Style style(String str) {
-        return this.styles.get(str);
+    Style style(String styleId) {
+        return this.styles.get(styleId);
     }
 
-    Terms terms(String str) {
-        return this.roles.get(str);
+    Terms terms(String characterName) {
+        return this.roles.get(characterName);
     }
 
-    VoicePacks.Pack find(String str) {
-        if (isDictionary(str)) {
+    VoicePacks.Pack find(String packId) {
+        if (isDictionary(packId)) {
             return this.dictionary;
         }
         for (VoicePacks.Pack pack : this.models) {
-            if (pack.id.equals(str)) {
+            if (pack.id.equals(packId)) {
                 return pack;
             }
         }
@@ -154,9 +153,9 @@ final class VoiceVoxCatalog {
 
     boolean ready(VoicePacks voicePacks) {
         if (voicePacks.supportsVoiceVox && voicePacks.ready(this.dictionary)) {
-            Iterator<VoicePacks.Pack> it = this.models.iterator();
-            while (it.hasNext()) {
-                if (voicePacks.ready(it.next())) {
+            Iterator<VoicePacks.Pack> modelsIterator = this.models.iterator();
+            while (modelsIterator.hasNext()) {
+                if (voicePacks.ready(modelsIterator.next())) {
                     return true;
                 }
             }
@@ -164,14 +163,14 @@ final class VoiceVoxCatalog {
         return false;
     }
 
-    String selected(VoicePacks voicePacks, String str) {
-        Style style = style(str);
+    String selected(VoicePacks voicePacks, String styleId) {
+        Style style = style(styleId);
         if (style == null || !voicePacks.ready(style.pack)) {
             List<Synthesis.Choice> listAvailable = available(voicePacks);
             if (!listAvailable.isEmpty()) {
                 return listAvailable.get(0).value;
             }
         }
-        return str;
+        return styleId;
     }
 }

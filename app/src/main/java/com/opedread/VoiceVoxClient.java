@@ -27,7 +27,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import jp.hiroshiba.voicevoxcore.blocking.Onnxruntime;
 
-/* JADX INFO: loaded from: classes.dex */
 final class VoiceVoxClient {
     private static final int BIND_TIMEOUT_MS = 8000;
     private static final int CHECK_INTERVAL_MS = 100;
@@ -43,10 +42,6 @@ final class VoiceVoxClient {
     private final SharedPreferences runtimeSettings;
     private boolean singleThread;
     private long warmAfter;
-
-    static /* synthetic */ void access$200(BooleanSupplier booleanSupplier) {
-        checkCancelled(booleanSupplier);
-    }
 
     VoiceVoxClient(Context context) {
         this.context = context;
@@ -65,17 +60,13 @@ final class VoiceVoxClient {
 
         final String message;
 
-        Problem(String str) {
-            this.message = str;
+        Problem(String message) {
+            this.message = message;
         }
     }
 
     static final class Unavailable extends IOException {
         private final Problem problem;
-
-        static /* synthetic */ Problem access$000(Unavailable unavailable) {
-            return unavailable.problem;
-        }
 
         private Unavailable(Problem problem) {
             super(problem.message);
@@ -84,8 +75,8 @@ final class VoiceVoxClient {
     }
 
     private static final class SynthesisFailure extends IOException {
-        SynthesisFailure(String str) {
-            super(str);
+        SynthesisFailure(String message) {
+            super(message);
         }
     }
 
@@ -94,28 +85,28 @@ final class VoiceVoxClient {
         final CountDownLatch ready = new CountDownLatch(1);
         volatile Messenger remote;
 
-        Connection(boolean z) {
-            this.compatibility = z;
+        Connection(boolean compatibility) {
+            this.compatibility = compatibility;
         }
 
-        @Override // android.content.ServiceConnection
-        public void onServiceConnected(ComponentName componentName, IBinder iBinder) {
-            this.remote = new Messenger(iBinder);
+        @Override
+        public void onServiceConnected(ComponentName componentName, IBinder binder) {
+            this.remote = new Messenger(binder);
             this.ready.countDown();
         }
 
-        @Override // android.content.ServiceConnection
+        @Override
         public void onServiceDisconnected(ComponentName componentName) {
             this.remote = null;
             this.ready.countDown();
         }
 
-        @Override // android.content.ServiceConnection
+        @Override
         public void onBindingDied(ComponentName componentName) {
             onServiceDisconnected(componentName);
         }
 
-        @Override // android.content.ServiceConnection
+        @Override
         public void onNullBinding(ComponentName componentName) {
             onServiceDisconnected(componentName);
         }
@@ -125,20 +116,20 @@ final class VoiceVoxClient {
         return this.realtimeFactor;
     }
 
-    void warm(String str, int i) throws IOException {
+    void warm(String voiceId, int threads) throws IOException {
         if (SystemClock.elapsedRealtime() >= this.warmAfter) {
-            request(1, str, i, new Bundle(), () -> false);
+            request(1, voiceId, threads, new Bundle(), () -> false);
         }
     }
 
-    float[] render(String str, int i, NarrationText.Section section, float f, VoiceVoxEngine.Tuning tuning, BooleanSupplier booleanSupplier) throws IOException {
+    float[] render(String voiceId, int threads, NarrationText.Section section, float f, VoiceVoxEngine.Tuning tuning, BooleanSupplier booleanSupplier) throws IOException {
         Bundle bundle = new Bundle();
         bundle.putString("words", section.chunk.words);
         bundle.putString("tone", section.tone.name());
         bundle.putFloat("speed", section.speed(f));
         bundle.putFloat("pitch", tuning.pitch);
         bundle.putFloat("intonation", tuning.intonation);
-        return request(2, str, i, bundle, booleanSupplier);
+        return request(2, voiceId, threads, bundle, booleanSupplier);
     }
 
     void release() {
@@ -149,42 +140,42 @@ final class VoiceVoxClient {
         }
     }
 
-    private float[] request(int i, String str, int i2, Bundle bundle, BooleanSupplier booleanSupplier) throws IOException {
+    private float[] request(int operation, String voiceId, int requestedThreads, Bundle bundle, BooleanSupplier booleanSupplier) throws IOException {
         if (this.compatibilityAvailable == null) {
             this.compatibilityAvailable = Boolean.valueOf(VoiceVoxRuntime.supportsCompatibility(this.context));
         }
-        boolean z = this.compatibilityAvailable.booleanValue() && this.preferCompatibility;
-        int i3 = this.singleThread ? 1 : i2;
+        boolean useCompatibility = this.compatibilityAvailable.booleanValue() && this.preferCompatibility;
+        int initialThreads = this.singleThread ? 1 : requestedThreads;
         try {
-            return transfer(i, str, i3, bundle, z, booleanSupplier);
+            return transfer(operation, voiceId, initialThreads, bundle, useCompatibility, booleanSupplier);
         } catch (Unavailable e) {
-            int i4 = i3;
-            failedAttempt(e, z);
-            if (Unavailable.access$000(e) == Problem.TIMEOUT) {
+            int retryThreadLimit = initialThreads;
+            failedAttempt(e, useCompatibility);
+            if (e.problem == Problem.TIMEOUT) {
                 if (this.compatibilityAvailable.booleanValue()) {
-                    this.preferCompatibility = !z;
+                    this.preferCompatibility = !useCompatibility;
                     throw e;
                 }
                 throw e;
             }
-            boolean z2 = this.compatibilityAvailable.booleanValue() && !z;
-            int i5 = z2 ? i4 : 1;
-            SpeechTiming.mark("voicevox_retry", "runtime=" + version(z2) + " threads=" + i5 + " reason=" + Unavailable.access$000(e));
+            boolean retryWithCompatibility = this.compatibilityAvailable.booleanValue() && !useCompatibility;
+            int retryThreads = retryWithCompatibility ? retryThreadLimit : 1;
+            SpeechTiming.mark("voicevox_retry", "runtime=" + version(retryWithCompatibility) + " threads=" + retryThreads + " reason=" + e.problem);
             try {
-                float[] fArrTransfer = transfer(i, str, i5, bundle, z2, booleanSupplier);
-                if (!z2) {
+                float[] samples = transfer(operation, voiceId, retryThreads, bundle, retryWithCompatibility, booleanSupplier);
+                if (!retryWithCompatibility) {
                     this.singleThread = true;
                 }
-                return fArrTransfer;
+                return samples;
             } catch (SynthesisFailure e2) {
-                if (!z2) {
+                if (!retryWithCompatibility) {
                     throw e2;
                 }
                 release();
                 throw e;
             } catch (Unavailable e3) {
-                failedAttempt(e3, z2);
-                if (Unavailable.access$000(e) == Problem.PAGE_SIZE) {
+                failedAttempt(e3, retryWithCompatibility);
+                if (e.problem == Problem.PAGE_SIZE) {
                     throw e;
                 }
                 throw e3;
@@ -192,11 +183,11 @@ final class VoiceVoxClient {
         }
     }
 
-    private void failedAttempt(Unavailable unavailable, boolean z) {
+    private void failedAttempt(Unavailable unavailable, boolean compatibility) {
         release();
         this.realtimeFactor = 0.0d;
         this.warmAfter = SystemClock.elapsedRealtime() + 30000;
-        SpeechTiming.mark("voicevox_unavailable", "reason=" + Unavailable.access$000(unavailable) + " runtime=" + version(z));
+        SpeechTiming.mark("voicevox_unavailable", "reason=" + unavailable.problem + " runtime=" + version(compatibility));
     }
 
     private float[] transfer(int command, String voice, int threads, Bundle request,
@@ -264,24 +255,24 @@ final class VoiceVoxClient {
         }
     }
 
-    private Messenger connect(boolean z, BooleanSupplier booleanSupplier) throws Unavailable {
+    private Messenger connect(boolean compatibility, BooleanSupplier booleanSupplier) throws Unavailable {
         checkCancelled(booleanSupplier);
         Connection connection = this.connection;
-        if (connection != null && (connection.compatibility != z || (this.connection.remote == null && this.connection.ready.getCount() == 0))) {
+        if (connection != null && (connection.compatibility != compatibility || (this.connection.remote == null && this.connection.ready.getCount() == 0))) {
             release();
         }
         try {
             if (this.connection == null) {
-                Connection connection2 = new Connection(z);
-                if (!this.context.bindService(new Intent(this.context, (Class<?>) (z ? VoiceVoxService.Compatibility.class : VoiceVoxService.class)), connection2, 1)) {
+                Connection connection2 = new Connection(compatibility);
+                if (!this.context.bindService(new Intent(this.context, (Class<?>) (compatibility ? VoiceVoxService.Compatibility.class : VoiceVoxService.class)), connection2, 1)) {
                     throw new Unavailable(Problem.CONNECTION);
                 }
                 this.connection = connection2;
             }
-            long jElapsedRealtime = SystemClock.elapsedRealtime() + 8000;
+            long connectionDeadline = SystemClock.elapsedRealtime() + 8000;
             while (!this.connection.ready.await(100L, TimeUnit.MILLISECONDS)) {
                 checkCancelled(booleanSupplier);
-                if (SystemClock.elapsedRealtime() >= jElapsedRealtime) {
+                if (SystemClock.elapsedRealtime() >= connectionDeadline) {
                     throw new Unavailable(Problem.CONNECTION);
                 }
             }
@@ -298,8 +289,8 @@ final class VoiceVoxClient {
         }
     }
 
-    private static String version(boolean z) {
-        return z ? "1.17.3" : Onnxruntime.LIB_RECOMMENDED_VERSION;
+    private static String version(boolean compatibility) {
+        return compatibility ? "1.17.3" : Onnxruntime.LIB_RECOMMENDED_VERSION;
     }
 
     private static final class Reply extends ParcelFileDescriptor.AutoCloseInputStream {
@@ -317,20 +308,20 @@ final class VoiceVoxClient {
             structPollfdArr[0].events = (short) OsConstants.POLLIN;
         }
 
-        @Override // android.os.ParcelFileDescriptor.AutoCloseInputStream, java.io.FileInputStream, java.io.InputStream
-        public int read(byte[] bArr, int i, int i2) throws IOException {
-            if (i2 == 0) {
+        @Override
+        public int read(byte[] buffer, int offset, int length) throws IOException {
+            if (length == 0) {
                 return 0;
             }
             while (true) {
-                VoiceVoxClient.access$200(this.cancelled);
-                long jElapsedRealtime = this.limit - SystemClock.elapsedRealtime();
-                if (jElapsedRealtime <= 0) {
+                checkCancelled(this.cancelled);
+                long remainingMillis = this.limit - SystemClock.elapsedRealtime();
+                if (remainingMillis <= 0) {
                     throw new Unavailable(Problem.TIMEOUT);
                 }
                 try {
-                    if (Os.poll(this.poll, (int) Math.min(100L, jElapsedRealtime)) != 0) {
-                        return super.read(bArr, i, i2);
+                    if (Os.poll(this.poll, (int) Math.min(100L, remainingMillis)) != 0) {
+                        return super.read(buffer, offset, length);
                     }
                     continue;
                 } catch (ErrnoException e) {

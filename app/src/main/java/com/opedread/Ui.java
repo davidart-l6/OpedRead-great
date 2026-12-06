@@ -20,7 +20,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/* JADX INFO: loaded from: classes.dex */
 final class Ui {
     static final int MATCH = -1;
     static final int WRAP = -2;
@@ -28,8 +27,8 @@ final class Ui {
     final float density;
     final Palette paint;
 
-    static int alpha(int i, int i2) {
-        return (i & 16777215) | (i2 << 24);
+    static int alpha(int color, int alpha) {
+        return (color & 16777215) | (alpha << 24);
     }
 
     static final class Palette {
@@ -50,23 +49,23 @@ final class Ui {
         final int warning;
         final int warningInk;
 
-        Palette(boolean z) {
-            this.dark = z;
-            this.canvas = Ui.c(z ? "#141B18" : "#F1F5F1");
-            this.surface = Ui.c(z ? "#202A25" : "#FFFFFF");
-            this.paper = Ui.c(z ? "#181F1B" : "#F9FAF4");
-            this.ink = Ui.c(z ? "#EEF5EF" : "#1C2B25");
-            this.muted = Ui.c(z ? "#B1C4B9" : "#52665C");
-            this.separator = Ui.c(z ? "#384A41" : "#DCE6DF");
-            this.accent = Ui.c(z ? "#A7DFCC" : "#175A4C");
-            this.tint = Ui.c(z ? "#2B483D" : "#E1EEE6");
-            this.primaryInk = Ui.c(z ? "#112C24" : "#FFFFFF");
-            this.hero = Ui.c(z ? "#223D35" : "#1E453A");
+        Palette(boolean dark) {
+            this.dark = dark;
+            this.canvas = Ui.c(dark ? "#141B18" : "#F1F5F1");
+            this.surface = Ui.c(dark ? "#202A25" : "#FFFFFF");
+            this.paper = Ui.c(dark ? "#181F1B" : "#F9FAF4");
+            this.ink = Ui.c(dark ? "#EEF5EF" : "#1C2B25");
+            this.muted = Ui.c(dark ? "#B1C4B9" : "#52665C");
+            this.separator = Ui.c(dark ? "#384A41" : "#DCE6DF");
+            this.accent = Ui.c(dark ? "#A7DFCC" : "#175A4C");
+            this.tint = Ui.c(dark ? "#2B483D" : "#E1EEE6");
+            this.primaryInk = Ui.c(dark ? "#112C24" : "#FFFFFF");
+            this.hero = Ui.c(dark ? "#223D35" : "#1E453A");
             this.heroInk = Ui.c("#F3FAF6");
             this.heroMuted = Ui.c("#C0D9CE");
             this.heroLine = Ui.c("#517467");
-            this.warning = Ui.c(z ? "#453D2D" : "#F4ECD6");
-            this.warningInk = Ui.c(z ? "#FFE7B3" : "#593D17");
+            this.warning = Ui.c(dark ? "#453D2D" : "#F4ECD6");
+            this.warningInk = Ui.c(dark ? "#FFE7B3" : "#593D17");
         }
     }
 
@@ -80,8 +79,8 @@ final class Ui {
         return Math.round(f * this.density);
     }
 
-    static int c(String str) {
-        return Color.parseColor(str);
+    static int c(String hexColor) {
+        return Color.parseColor(hexColor);
     }
 
     TextView text(CharSequence charSequence, float f, int i, boolean z) {
@@ -111,8 +110,8 @@ final class Ui {
         textView.setEllipsize(TextUtils.TruncateAt.END);
     }
 
-    void padding(View view, float f, float f2, float f3, float f4) {
-        view.setPadding(d(f), d(f2), d(f3), d(f4));
+    void padding(View view, float left, float top, float right, float bottom) {
+        view.setPadding(d(left), d(top), d(right), d(bottom));
     }
 
     LinearLayout column() {
@@ -146,9 +145,9 @@ final class Ui {
         return gradientDrawable;
     }
 
-    GradientDrawable outlined(int i, float f, int i2) {
+    GradientDrawable outlined(int i, float f, int strokeColor) {
         GradientDrawable gradientDrawableRound = round(i, f);
-        gradientDrawableRound.setStroke(Math.max(1, d(0.7f)), i2);
+        gradientDrawableRound.setStroke(Math.max(1, d(0.7f)), strokeColor);
         return gradientDrawableRound;
     }
 
@@ -158,44 +157,43 @@ final class Ui {
         view.setFocusable(true);
     }
 
-    /* JADX INFO: renamed from: com.opedread.Ui$1, reason: invalid class name */
-    class AnonymousClass1 extends View.AccessibilityDelegate {
-        AnonymousClass1() {
+    class HiddenFeedbackAccessibilityDelegate extends View.AccessibilityDelegate {
+        HiddenFeedbackAccessibilityDelegate() {
         }
 
-        @Override // android.view.View.AccessibilityDelegate
+        @Override
         public void onInitializeAccessibilityNodeInfo(View view, AccessibilityNodeInfo accessibilityNodeInfo) {
             super.onInitializeAccessibilityNodeInfo(view, accessibilityNodeInfo);
             accessibilityNodeInfo.setClassName("android.widget.Button");
         }
     }
 
-    void a11yButton(View view, String str) {
-        view.setContentDescription(str);
-        view.setAccessibilityDelegate(new AnonymousClass1());
+    void a11yButton(View view, String description) {
+        view.setContentDescription(description);
+        view.setAccessibilityDelegate(new HiddenFeedbackAccessibilityDelegate());
     }
 
-    Icon button(String str, String str2, int i, int i2, Runnable runnable) {
-        Icon icon = icon(str, i, 22.0f);
-        interactive(icon, i2, 50.0f, runnable);
-        a11yButton(icon, str2);
+    Icon button(String iconName, String description, int iconColor, int backgroundColor, Runnable runnable) {
+        Icon icon = icon(iconName, iconColor, 22.0f);
+        interactive(icon, backgroundColor, 50.0f, runnable);
+        a11yButton(icon, description);
         icon.setLayoutParams(new LinearLayout.LayoutParams(d(48.0f), d(48.0f)));
         return icon;
     }
 
-    TextView pill(String str, boolean z, Runnable runnable) {
+    TextView pill(String label, boolean z, Runnable runnable) {
         Palette palette = this.paint;
-        TextView textViewText = text(str, 15.0f, z ? palette.primaryInk : palette.accent, true);
+        TextView textViewText = text(label, 15.0f, z ? palette.primaryInk : palette.accent, true);
         textViewText.setGravity(17);
         textViewText.setMinHeight(d(48.0f));
         padding(textViewText, 16.0f, 10.0f, 16.0f, 10.0f);
         interactive(textViewText, z ? this.paint.accent : this.paint.tint, 18.0f, runnable);
-        a11yButton(textViewText, str);
+        a11yButton(textViewText, label);
         return textViewText;
     }
 
-    Icon icon(String str, int i, float f) {
-        return new Icon(this.context, str, i, d(f));
+    Icon icon(String iconName, int i, float f) {
+        return new Icon(this.context, iconName, i, d(f));
     }
 
     View rule() {
@@ -216,21 +214,21 @@ final class Ui {
         private final Paint pen;
         private final int size;
 
-        Icon(Context context, String str, int i, int i2) {
+        Icon(Context context, String kind, int color, int size) {
             super(context);
             this.pen = new Paint(1);
-            this.kind = str;
-            this.color = i;
-            this.size = i2;
+            this.kind = kind;
+            this.color = color;
+            this.size = size;
         }
 
-        void change(String str, int i) {
-            this.kind = str;
-            this.color = i;
+        void change(String kind, int color) {
+            this.kind = kind;
+            this.color = color;
             invalidate();
         }
 
-        @Override // android.view.View
+        @Override
         protected void onDraw(Canvas canvas) {
             Canvas canvas2 = canvas;
             super.onDraw(canvas);
@@ -243,9 +241,9 @@ final class Ui {
             this.pen.setStrokeWidth(1.65f);
             this.pen.setStrokeJoin(Paint.Join.ROUND);
             this.pen.setStrokeCap(Paint.Cap.ROUND);
-            String str = this.kind;
-            str.hashCode();
-            switch (str) {
+            String iconName = this.kind;
+            iconName.hashCode();
+            switch (iconName) {
                 case "folder":
                     Path path = new Path();
                     path.moveTo(3.0f, 18.0f);
@@ -273,7 +271,7 @@ final class Ui {
                     break;
                 case "sun":
                     canvas2.drawCircle(12.0f, 12.0f, 4.0f, this.pen);
-                    for (int i2 = 0; i2 < 8; i2++) {
+                    for (int index = 0; index < 8; index++) {
                         canvas2.drawLine(12.0f, 2.9f, 12.0f, 5.3f, this.pen);
                         canvas2.rotate(45.0f, 12.0f, 12.0f);
                     }
@@ -305,8 +303,8 @@ final class Ui {
                     break;
                 case "dots":
                     this.pen.setStyle(Paint.Style.FILL);
-                    for (int i3 = 5; i3 <= 19; i3 += 7) {
-                        canvas2.drawCircle(i3, 12.0f, 1.35f, this.pen);
+                    for (int tickX = 5; tickX <= 19; tickX += 7) {
+                        canvas2.drawCircle(tickX, 12.0f, 1.35f, this.pen);
                     }
                     break;
                 case "file":
@@ -317,8 +315,8 @@ final class Ui {
                     canvas2.drawLine(9.0f, 16.0f, 16.0f, 16.0f, this.pen);
                     break;
                 case "list":
-                    for (int i4 = 6; i4 <= 18; i4 += 6) {
-                        float f = i4;
+                    for (int tickY = 6; tickY <= 18; tickY += 6) {
+                        float f = tickY;
                         canvas2.drawCircle(4.0f, f, 0.75f, this.pen);
                         canvas2.drawLine(8.5f, f, 20.0f, f, this.pen);
                     }
@@ -382,11 +380,11 @@ final class Ui {
             canvas2.restore();
         }
 
-        private void lines(Canvas canvas, float... fArr) {
+        private void lines(Canvas canvas, float... samples) {
             Path path = new Path();
-            path.moveTo(fArr[0], fArr[1]);
-            for (int i = 2; i < fArr.length; i += 2) {
-                path.lineTo(fArr[i], fArr[i + 1]);
+            path.moveTo(samples[0], samples[1]);
+            for (int i = 2; i < samples.length; i += 2) {
+                path.lineTo(samples[i], samples[i + 1]);
             }
             canvas.drawPath(path, this.pen);
         }
@@ -398,17 +396,17 @@ final class Ui {
         private int progress;
         private int track;
 
-        Progress(Context context, int i, int i2) {
+        Progress(Context context, int track, int fill) {
             super(context);
             this.pen = new Paint(1);
-            this.track = i;
-            this.fill = i2;
+            this.track = track;
+            this.fill = fill;
             setImportantForAccessibility(2);
         }
 
-        void colors(int i, int i2) {
-            this.track = i;
-            this.fill = i2;
+        void colors(int track, int fill) {
+            this.track = track;
+            this.fill = fill;
             invalidate();
         }
 
@@ -417,7 +415,7 @@ final class Ui {
             invalidate();
         }
 
-        @Override // android.view.View
+        @Override
         protected void onDraw(Canvas canvas) {
             float height = getHeight() / 2.0f;
             this.pen.setColor(this.track);
@@ -442,7 +440,7 @@ final class Ui {
             setImportantForAccessibility(2);
         }
 
-        @Override // android.view.View
+        @Override
         protected void onDraw(Canvas canvas) {
             float width = getWidth();
             float height = getHeight();
@@ -465,11 +463,11 @@ final class Ui {
             this.pen.setStrokeWidth(Math.max(1.0f, width * 0.014f));
             for (int i = 0; i < 7; i++) {
                 this.pen.setColor(Ui.alpha(iArr[2], (i * 12) + 39));
-                float f2 = i;
-                float f3 = ((0.07f * f2) + 0.41f) * height;
+                float waveIndex = i;
+                float waveCenter = ((0.07f * waveIndex) + 0.41f) * height;
                 Path path2 = new Path();
-                path2.moveTo(width * 0.1f, (0.12f * height) + f3);
-                path2.cubicTo(width * 0.38f, f3 - (0.17f * height), width * ((f2 * 0.012f) + 0.61f), f3 + (0.14f * height), width * 1.05f, f3 - (height * 0.1f));
+                path2.moveTo(width * 0.1f, (0.12f * height) + waveCenter);
+                path2.cubicTo(width * 0.38f, waveCenter - (0.17f * height), width * ((waveIndex * 0.012f) + 0.61f), waveCenter + (0.14f * height), width * 1.05f, waveCenter - (height * 0.1f));
                 canvas.drawPath(path2, this.pen);
             }
             this.pen.setStyle(Paint.Style.FILL);
@@ -490,7 +488,7 @@ final class Ui {
             setImportantForAccessibility(2);
         }
 
-        @Override // android.view.View
+        @Override
         protected void onDraw(Canvas canvas) {
             float fMin = Math.min(getWidth(), getHeight()) / 120.0f;
             canvas.save();
@@ -528,9 +526,9 @@ final class Ui {
             canvas.drawPath(path, this.pen);
             canvas.drawPath(path2, this.pen);
             for (int i = 0; i < 3; i++) {
-                float f2 = (i * 5) + 51;
-                canvas.drawLine(40.0f, f2, 51.0f, f2, this.pen);
-                canvas.drawLine(69.0f, f2, 80.0f, f2, this.pen);
+                float lineY = (i * 5) + 51;
+                canvas.drawLine(40.0f, lineY, 51.0f, lineY, this.pen);
+                canvas.drawLine(69.0f, lineY, 80.0f, lineY, this.pen);
             }
             canvas.restore();
         }

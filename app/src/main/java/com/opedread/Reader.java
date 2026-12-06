@@ -21,7 +21,6 @@ import android.widget.TextView;
 import java.util.Locale;
 import java.util.Objects;
 
-/* JADX INFO: loaded from: classes.dex */
 final class Reader {
     private final MainActivity activity;
     private final Ui.Icon audioIcon;
@@ -60,222 +59,188 @@ final class Reader {
     private final Ui ui;
     final FrameLayout view;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Runnable countdown = () -> Reader.$r8$lambda$ex1t6JDy1wGycbb8o2A9BaVrjSk(this);
+    private final Runnable countdown = () -> this.refreshTimer();
     private int trackingAt = -1;
     private int trackingEnd = -1;
-
-    public static /* synthetic */ void $r8$lambda$HMZgJ8fb2RMNJpOOfp5IhC26Vas(Reader reader) {
-        reader.dismissNoise();
-    }
-
-    /* JADX INFO: renamed from: $r8$lambda$I_h18-Rhd6Xtgb_7yOfck5_xU-w, reason: not valid java name */
-    public static /* synthetic */ void m135$r8$lambda$I_h18Rhd6Xtgb_7yOfck5_xUw(Reader reader) {
-        reader.toggle();
-    }
-
-    public static /* synthetic */ boolean $r8$lambda$ackQ2SWDZSY7NLWsNdHiC6gM4OI(Reader reader, View view, MotionEvent motionEvent) {
-        return reader.horizontalGesture(view, motionEvent);
-    }
-
-    public static /* synthetic */ void $r8$lambda$ex1t6JDy1wGycbb8o2A9BaVrjSk(Reader reader) {
-        reader.refreshTimer();
-    }
 
     String narrationText() {
         return this.text;
     }
 
-    /* JADX WARN: Type inference fix 'apply assigned field type' failed
-    java.lang.UnsupportedOperationException: ArgType.getObject(), call class: class jadx.core.dex.instructions.args.ArgType$UnknownArg
-    	at jadx.core.dex.instructions.args.ArgType.getObject(ArgType.java:596)
-    	at jadx.core.dex.attributes.nodes.ClassTypeVarsAttr.getTypeVarsMapFor(ClassTypeVarsAttr.java:35)
-    	at jadx.core.dex.nodes.utils.TypeUtils.replaceClassGenerics(TypeUtils.java:177)
-    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.insertExplicitUseCast(FixTypesVisitor.java:397)
-    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.tryFieldTypeWithNewCasts(FixTypesVisitor.java:359)
-    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.applyFieldType(FixTypesVisitor.java:309)
-    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.visit(FixTypesVisitor.java:94)
-     */
-    Reader(MainActivity mainActivity, BookStore.Book book, String str, int i) {
+    Reader(MainActivity mainActivity, BookStore.Book book, String bookText, int initialOffset) {
         this.activity = mainActivity;
         Ui ui = mainActivity.ui;
         this.ui = ui;
         this.preferences = mainActivity.preferences;
         this.book = book;
-        this.text = str;
-        this.position = i;
+        this.text = bookText;
+        this.position = initialOffset;
         FrameLayout frameLayout = new FrameLayout(mainActivity);
         this.view = frameLayout;
-        LinearLayout linearLayoutColumn = ui.column();
-        this.stack = linearLayoutColumn;
-        frameLayout.addView(linearLayoutColumn, new FrameLayout.LayoutParams(-1, -1, 49));
+        LinearLayout readerPage = ui.column();
+        this.stack = readerPage;
+        frameLayout.addView(readerPage, new FrameLayout.LayoutParams(-1, -1, 49));
         frameLayout.addOnLayoutChangeListener(this::fitReaderToWindow);
-        LinearLayout linearLayoutRow = ui.row();
-        ui.padding(linearLayoutRow, 12.0f, 4.0f, 12.0f, 3.0f);
-        int i2 = ui.paint.accent;
+        LinearLayout toolbar = ui.row();
+        ui.padding(toolbar, 12.0f, 4.0f, 12.0f, 3.0f);
+        int toolbarAccent = ui.paint.accent;
         Objects.requireNonNull(mainActivity);
-        linearLayoutRow.addView(ui.button("back", AppLanguage.text("返回书架"), i2, 0, () -> mainActivity.showShelf()));
-        LinearLayout linearLayoutColumn2 = ui.column();
-        ui.padding(linearLayoutColumn2, 2.0f, 0.0f, 4.0f, 0.0f);
-        TextView textViewText = ui.text(book.title, 15.0f, ui.paint.ink, true);
-        ui.single(textViewText);
-        linearLayoutColumn2.addView(textViewText, ui.line(-2));
+        toolbar.addView(ui.button("back", AppLanguage.text("返回书架"), toolbarAccent, 0, () -> mainActivity.showShelf()));
+        LinearLayout bookHeading = ui.column();
+        ui.padding(bookHeading, 2.0f, 0.0f, 4.0f, 0.0f);
+        TextView bookTitle = ui.text(book.title, 15.0f, ui.paint.ink, true);
+        ui.single(bookTitle);
+        bookHeading.addView(bookTitle, ui.line(-2));
         if (Build.VERSION.SDK_INT >= 28) {
-            linearLayoutColumn.setAccessibilityPaneTitle(AppLanguage.text("阅读 ") + book.title);
+            readerPage.setAccessibilityPaneTitle(AppLanguage.text("阅读 ") + book.title);
         }
-        linearLayoutColumn2.addView(ui.space(4.0f));
-        TextView textViewText2 = ui.text("", 11.0f, ui.paint.muted, false);
-        this.crumb = textViewText2;
-        ui.single(textViewText2);
-        linearLayoutColumn2.addView(textViewText2, ui.line(-2));
-        linearLayoutRow.addView(linearLayoutColumn2, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        linearLayoutRow.addView(ui.button("list", AppLanguage.text("章节目录"), ui.paint.accent, 0, () -> showChapters(mainActivity)));
-        linearLayoutRow.addView(ui.button("type", AppLanguage.text("阅读外观"), ui.paint.accent, 0, () -> showAppearance(mainActivity)));
-        linearLayoutColumn.addView(linearLayoutRow, ui.line(-2));
-        View viewRule = ui.rule();
-        LinearLayout.LayoutParams layoutParamsLine = ui.line(Math.max(1, ui.d(0.6f)));
-        layoutParamsLine.setMargins(ui.d(24.0f), 0, ui.d(24.0f), 0);
-        linearLayoutColumn.addView(viewRule, layoutParamsLine);
+        bookHeading.addView(ui.space(4.0f));
+        TextView bookAuthor = ui.text("", 11.0f, ui.paint.muted, false);
+        this.crumb = bookAuthor;
+        ui.single(bookAuthor);
+        bookHeading.addView(bookAuthor, ui.line(-2));
+        toolbar.addView(bookHeading, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        toolbar.addView(ui.button("list", AppLanguage.text("章节目录"), ui.paint.accent, 0, () -> showChapters(mainActivity)));
+        toolbar.addView(ui.button("type", AppLanguage.text("阅读外观"), ui.paint.accent, 0, () -> showAppearance(mainActivity)));
+        readerPage.addView(toolbar, ui.line(-2));
+        View toolbarDivider = ui.rule();
+        LinearLayout.LayoutParams dividerPlacement = ui.line(Math.max(1, ui.d(0.6f)));
+        dividerPlacement.setMargins(ui.d(24.0f), 0, ui.d(24.0f), 0);
+        readerPage.addView(toolbarDivider, dividerPlacement);
         FrameLayout frameLayout2 = new FrameLayout(mainActivity);
         this.content = frameLayout2;
         ui.padding(frameLayout2, 28.0f, 17.0f, 28.0f, 1.0f);
-        TextView textViewText3 = ui.text("", 20.0f, ui.paint.ink, false);
-        this.prose = textViewText3;
-        textViewText3.setGravity(8388659);
-        textViewText3.setTextIsSelectable(false);
-        textViewText3.setIncludeFontPadding(false);
+        TextView readingText = ui.text("", 20.0f, ui.paint.ink, false);
+        this.prose = readingText;
+        readingText.setGravity(8388659);
+        readingText.setTextIsSelectable(false);
+        readingText.setIncludeFontPadding(false);
         if (Build.VERSION.SDK_INT >= 28) {
-            textViewText3.setFallbackLineSpacing(true);
+            readingText.setFallbackLineSpacing(true);
         }
-        textViewText3.setBreakStrategy(0);
-        textViewText3.setHyphenationFrequency(0);
-        textViewText3.setImportantForAccessibility(1);
-        frameLayout2.addView(textViewText3, new FrameLayout.LayoutParams(-1, -1));
+        readingText.setBreakStrategy(0);
+        readingText.setHyphenationFrequency(0);
+        readingText.setImportantForAccessibility(1);
+        frameLayout2.addView(readingText, new FrameLayout.LayoutParams(-1, -1));
         frameLayout2.setClipToPadding(true);
-        linearLayoutColumn.addView(frameLayout2, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        textViewText3.setOnTouchListener((View.OnTouchListener) (callback013, callback113) -> Reader.$r8$lambda$ackQ2SWDZSY7NLWsNdHiC6gM4OI(this, callback013, callback113));
-        textViewText3.addOnLayoutChangeListener(this::repaginateIfResized);
-        LinearLayout linearLayoutRow2 = ui.row();
-        ui.padding(linearLayoutRow2, 10.0f, 0.0f, 10.0f, 0.0f);
+        readerPage.addView(frameLayout2, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        readingText.setOnTouchListener((touchedView, motion) -> this.horizontalGesture(touchedView, motion));
+        readingText.addOnLayoutChangeListener(this::repaginateIfResized);
+        LinearLayout pageNavigation = ui.row();
+        ui.padding(pageNavigation, 10.0f, 0.0f, 10.0f, 0.0f);
         Ui.Icon iconButton = ui.button("back", AppLanguage.text("上一页"), ui.paint.accent, 0, this::previousPage);
         this.prev = iconButton;
         Ui.Icon iconButton2 = ui.button("next", AppLanguage.text("下一页"), ui.paint.accent, 0, this::nextPage);
         this.next = iconButton2;
-        linearLayoutRow2.addView(iconButton);
-        LinearLayout linearLayoutColumn3 = ui.column();
-        linearLayoutColumn3.setGravity(1);
-        ui.padding(linearLayoutColumn3, 10.0f, 0.0f, 10.0f, 0.0f);
-        TextView textViewText4 = ui.text("", 11.0f, ui.paint.muted, true);
-        this.progressLabel = textViewText4;
-        textViewText4.setGravity(17);
-        textViewText4.setLetterSpacing(0.04f);
-        linearLayoutColumn3.addView(textViewText4);
-        linearLayoutColumn3.addView(ui.space(6.0f));
+        pageNavigation.addView(iconButton);
+        LinearLayout progressColumn = ui.column();
+        progressColumn.setGravity(1);
+        ui.padding(progressColumn, 10.0f, 0.0f, 10.0f, 0.0f);
+        TextView bookProgress = ui.text("", 11.0f, ui.paint.muted, true);
+        this.progressLabel = bookProgress;
+        bookProgress.setGravity(17);
+        bookProgress.setLetterSpacing(0.04f);
+        progressColumn.addView(bookProgress);
+        progressColumn.addView(ui.space(6.0f));
         Ui.Progress progress = new Ui.Progress(mainActivity, ui.paint.separator, ui.paint.accent);
         this.progress = progress;
-        linearLayoutColumn3.addView(progress, new LinearLayout.LayoutParams(ui.d(117.0f), ui.d(2.0f)));
-        linearLayoutRow2.addView(linearLayoutColumn3, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        linearLayoutRow2.addView(iconButton2);
-        linearLayoutColumn.addView(linearLayoutRow2, ui.line(-2));
-        TextView textViewText5 = ui.text("", 13.0f, ui.paint.accent, false);
-        this.notices = textViewText5;
-        textViewText5.setGravity(17);
-        textViewText5.setAccessibilityLiveRegion(1);
-        ui.padding(textViewText5, 13.0f, 7.0f, 13.0f, 7.0f);
-        textViewText5.setVisibility(8);
-        LinearLayout.LayoutParams layoutParamsLine2 = ui.line(-2);
-        layoutParamsLine2.setMargins(ui.d(20.0f), 0, ui.d(20.0f), ui.d(5.0f));
-        linearLayoutColumn.addView(textViewText5, layoutParamsLine2);
-        LinearLayout linearLayoutRow3 = ui.row();
-        this.dock = linearLayoutRow3;
-        linearLayoutRow3.setBackground(ui.outlined(ui.paint.surface, 26.0f, ui.paint.separator));
-        ui.padding(linearLayoutRow3, 7.0f, 6.0f, 7.0f, 6.0f);
-        int i3 = ui.paint.accent;
+        progressColumn.addView(progress, new LinearLayout.LayoutParams(ui.d(117.0f), ui.d(2.0f)));
+        pageNavigation.addView(progressColumn, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        pageNavigation.addView(iconButton2);
+        readerPage.addView(pageNavigation, ui.line(-2));
+        TextView narrationStatus = ui.text("", 13.0f, ui.paint.accent, false);
+        this.notices = narrationStatus;
+        narrationStatus.setGravity(17);
+        narrationStatus.setAccessibilityLiveRegion(1);
+        ui.padding(narrationStatus, 13.0f, 7.0f, 13.0f, 7.0f);
+        narrationStatus.setVisibility(8);
+        LinearLayout.LayoutParams pagePlacement = ui.line(-2);
+        pagePlacement.setMargins(ui.d(20.0f), 0, ui.d(20.0f), ui.d(5.0f));
+        readerPage.addView(narrationStatus, pagePlacement);
+        LinearLayout playbackBar = ui.row();
+        this.dock = playbackBar;
+        playbackBar.setBackground(ui.outlined(ui.paint.surface, 26.0f, ui.paint.separator));
+        ui.padding(playbackBar, 7.0f, 6.0f, 7.0f, 6.0f);
+        int controlAccent = ui.paint.accent;
         Panels panels = mainActivity.panels;
         Objects.requireNonNull(panels);
-        Ui.Icon iconButton3 = ui.button("timer", AppLanguage.text("定时停止"), i3, 0, new Reader$$ExternalSyntheticLambda5(panels));
+        Ui.Icon iconButton3 = ui.button("timer", AppLanguage.text("定时停止"), controlAccent, 0, () -> panels.timer());
         this.timerButton = iconButton3;
-        linearLayoutRow3.addView(iconButton3);
-        LinearLayout linearLayoutRow4 = ui.row();
-        this.play = linearLayoutRow4;
-        linearLayoutRow4.setGravity(17);
-        linearLayoutRow4.setMinimumHeight(ui.d(50.0f));
-        ui.padding(linearLayoutRow4, 9.0f, 7.0f, 10.0f, 7.0f);
-        ui.interactive(linearLayoutRow4, ui.paint.accent, 19.0f, new Reader$$ExternalSyntheticLambda4(this));
+        playbackBar.addView(iconButton3);
+        LinearLayout playButton = ui.row();
+        this.play = playButton;
+        playButton.setGravity(17);
+        playButton.setMinimumHeight(ui.d(50.0f));
+        ui.padding(playButton, 9.0f, 7.0f, 10.0f, 7.0f);
+        ui.interactive(playButton, ui.paint.accent, 19.0f, () -> this.toggle());
         Ui.Icon icon = ui.icon("play", ui.paint.primaryInk, 22.0f);
         this.audioIcon = icon;
         icon.setImportantForAccessibility(2);
-        linearLayoutRow4.addView(icon, new LinearLayout.LayoutParams(ui.d(27.0f), ui.d(25.0f)));
-        linearLayoutRow4.addView(ui.space(5.0f));
-        TextView textViewText6 = ui.text(AppLanguage.text("朗读"), 15.0f, ui.paint.primaryInk, true);
-        this.audioLabel = textViewText6;
-        textViewText6.setImportantForAccessibility(2);
-        linearLayoutRow4.addView(textViewText6);
-        ui.a11yButton(linearLayoutRow4, AppLanguage.text("开始朗读"));
-        linearLayoutRow3.addView(linearLayoutRow4, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        playButton.addView(icon, new LinearLayout.LayoutParams(ui.d(27.0f), ui.d(25.0f)));
+        playButton.addView(ui.space(5.0f));
+        TextView playButtonLabel = ui.text(AppLanguage.text("朗读"), 15.0f, ui.paint.primaryInk, true);
+        this.audioLabel = playButtonLabel;
+        playButtonLabel.setImportantForAccessibility(2);
+        playButton.addView(playButtonLabel);
+        ui.a11yButton(playButton, AppLanguage.text("开始朗读"));
+        playbackBar.addView(playButton, new LinearLayout.LayoutParams(0, -2, 1.0f));
         Ui.Icon iconButton4 = ui.button("wave", AppLanguage.text("声音与语速"), ui.paint.accent, 0, () -> showVoiceSettings(mainActivity));
         this.settingsButton = iconButton4;
-        linearLayoutRow3.addView(iconButton4);
-        LinearLayout.LayoutParams layoutParamsLine3 = ui.line(-2);
-        layoutParamsLine3.setMargins(ui.d(16.0f), 0, ui.d(16.0f), ui.d(7.0f));
-        linearLayoutColumn.addView(linearLayoutRow3, layoutParamsLine3);
-        LinearLayout linearLayoutColumn4 = ui.column();
-        this.overlay = linearLayoutColumn4;
-        linearLayoutColumn4.setVisibility(8);
+        playbackBar.addView(iconButton4);
+        LinearLayout.LayoutParams playBarPlacement = ui.line(-2);
+        playBarPlacement.setMargins(ui.d(16.0f), 0, ui.d(16.0f), ui.d(7.0f));
+        readerPage.addView(playbackBar, playBarPlacement);
+        LinearLayout noiseBanner = ui.column();
+        this.overlay = noiseBanner;
+        noiseBanner.setVisibility(8);
         FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(-1, -2, 81);
         layoutParams.setMargins(ui.d(17.0f), 0, ui.d(17.0f), ui.d(125.0f));
-        frameLayout.addView(linearLayoutColumn4, layoutParams);
+        frameLayout.addView(noiseBanner, layoutParams);
         appearance();
         refreshTimer();
     }
 
-    /* JADX INFO: renamed from: lambda$new$0$com-opedread-Reader, reason: not valid java name */
-    /* synthetic */ void fitReaderToWindow(View view, int i, int i2, int i3, int i4, int i5, int i6, int i7, int i8) {
-        int iMin = Math.min(i3 - i, this.ui.d(720.0f));
+    void fitReaderToWindow(View view, int left, int top, int right, int bottom, int oldLeft, int oldTop, int oldRight, int oldBottom) {
+        int columnWidth = Math.min(right - left, this.ui.d(720.0f));
         FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) this.stack.getLayoutParams();
-        if (iMin <= 0 || layoutParams.width == iMin) {
+        if (columnWidth <= 0 || layoutParams.width == columnWidth) {
             return;
         }
-        layoutParams.width = iMin;
+        layoutParams.width = columnWidth;
         this.stack.setLayoutParams(layoutParams);
     }
 
-    /* JADX INFO: renamed from: lambda$new$1$com-opedread-Reader, reason: not valid java name */
-    /* synthetic */ void showChapters(MainActivity mainActivity) {
+    void showChapters(MainActivity mainActivity) {
         mainActivity.panels.chapters(this);
     }
 
-    /* JADX INFO: renamed from: lambda$new$2$com-opedread-Reader, reason: not valid java name */
-    /* synthetic */ void showAppearance(MainActivity mainActivity) {
+    void showAppearance(MainActivity mainActivity) {
         mainActivity.panels.appearance(this);
     }
 
-    /* JADX INFO: renamed from: lambda$new$3$com-opedread-Reader, reason: not valid java name */
-    /* synthetic */ void repaginateIfResized(View view, int i, int i2, int i3, int i4, int i5, int i6, int i7, int i8) {
-        int i9 = i3 - i;
-        int i10 = i4 - i2;
-        if (i9 <= 0 || i10 <= 0) {
+    void repaginateIfResized(View view, int left, int top, int right, int bottom, int oldLeft, int oldTop, int oldRight, int oldBottom) {
+        int availableWidth = right - left;
+        int availableHeight = bottom - top;
+        if (availableWidth <= 0 || availableHeight <= 0) {
             return;
         }
-        if (i9 == this.pageWidth && i10 == this.pageHeight) {
+        if (availableWidth == this.pageWidth && availableHeight == this.pageHeight) {
             return;
         }
-        this.pageWidth = i9;
-        this.pageHeight = i10;
+        this.pageWidth = availableWidth;
+        this.pageHeight = availableHeight;
         repaginate();
     }
 
-    /* JADX INFO: renamed from: lambda$new$4$com-opedread-Reader, reason: not valid java name */
-    /* synthetic */ void previousPage() {
+    void previousPage() {
         turn(-1, true);
     }
 
-    /* JADX INFO: renamed from: lambda$new$5$com-opedread-Reader, reason: not valid java name */
-    /* synthetic */ void nextPage() {
+    void nextPage() {
         turn(1, true);
     }
 
-    /* JADX INFO: renamed from: lambda$new$6$com-opedread-Reader, reason: not valid java name */
-    /* synthetic */ void showVoiceSettings(MainActivity mainActivity) {
+    void showVoiceSettings(MainActivity mainActivity) {
         mainActivity.panels.voice(this);
     }
 
@@ -308,7 +273,7 @@ final class Reader {
         SpeechService.State speech = SpeechService.state();
         audioIcon.change(speech.active() && speech.book == book.id ? "pause" : "play",
                 readerPalette.primaryInk);
-        ui.interactive(play, accent, 19.0f, new Reader$$ExternalSyntheticLambda4(this));
+        ui.interactive(play, accent, 19.0f, () -> this.toggle());
         settingsButton.change("wave", accent);
         notices.setTextColor(accent);
 
@@ -334,7 +299,7 @@ final class Reader {
     }
 
     private boolean horizontalGesture(View view, MotionEvent motionEvent) {
-        int i;
+        int pageDirection;
         AccessibilityManager accessibilityManager = (AccessibilityManager) this.activity.getSystemService(AccessibilityManager.class);
         if (accessibilityManager != null && accessibilityManager.isTouchExplorationEnabled()) {
             return false;
@@ -349,11 +314,11 @@ final class Reader {
             float x = motionEvent.getX() - this.startX;
             float y = motionEvent.getY() - this.startY;
             if (Math.abs(x) > this.ui.d(10.0f) && Math.abs(x) > Math.abs(y) * 1.3f) {
-                i = x < 0.0f ? 1 : -1;
+                pageDirection = x < 0.0f ? 1 : -1;
                 if (this.rightToLeft) {
-                    i = -i;
+                    pageDirection = -pageDirection;
                 }
-                if ((i > 0 && this.page.end < this.text.length()) || (i < 0 && this.page.start > 0)) {
+                if ((pageDirection > 0 && this.page.end < this.text.length()) || (pageDirection < 0 && this.page.start > 0)) {
                     this.prose.setTranslationX(Math.max(-this.ui.d(38.0f), Math.min(this.ui.d(38.0f), x * 0.16f)));
                     this.prose.setAlpha(0.91f);
                 }
@@ -364,11 +329,11 @@ final class Reader {
             float x2 = motionEvent.getX() - this.startX;
             float y2 = motionEvent.getY() - this.startY;
             if (Math.abs(x2) > this.ui.d(34.0f) && Math.abs(x2) > Math.abs(y2) * 1.3f) {
-                i = x2 < 0.0f ? 1 : -1;
+                pageDirection = x2 < 0.0f ? 1 : -1;
                 if (this.rightToLeft) {
-                    i = -i;
+                    pageDirection = -pageDirection;
                 }
-                turn(i, true);
+                turn(pageDirection, true);
             } else {
                 resetDrag();
             }
@@ -393,66 +358,65 @@ final class Reader {
         return this.position;
     }
 
-    void selectChapter(int i) {
+    void selectChapter(int chapterStart) {
         if (this.pages == null) {
             return;
         }
-        show(i, i >= this.position ? 1 : -1);
+        show(chapterStart, chapterStart >= this.position ? 1 : -1);
         remember();
     }
 
-    private void turn(int i, boolean z) {
-        ReadingPage readingPage = this.page;
-        if (readingPage == null || this.pages == null) {
+    private void turn(int direction, boolean saveProgress) {
+        ReadingPage currentPage = page;
+        if (currentPage == null || pages == null) {
             return;
         }
-        if (i <= 0 || readingPage.end < this.text.length()) {
-            if (i >= 0 || this.page.start > 0) {
-                show(i > 0 ? this.page.end : this.pages.previousStart(this.page.start), i);
-                if (z) {
-                    remember();
-                }
-            }
+        if ((direction > 0 && currentPage.end >= text.length()) || (direction < 0 && currentPage.start <= 0)) {
+            return;
+        }
+        int nextOffset = direction > 0 ? currentPage.end : pages.previousStart(currentPage.start);
+        show(nextOffset, direction);
+        if (saveProgress) {
+            remember();
         }
     }
 
     private void remember() {
-        int i = this.position;
-        BookStore.IO.execute(() -> m144lambda$remember$7$comopedreadReader(i));
+        int savedOffset = this.position;
+        BookStore.IO.execute(() -> saveReadingPosition(savedOffset));
         SpeechService.State state = SpeechService.state();
         if (state.book == this.book.id) {
             if (state.active() || state.status == SpeechService.Status.PAUSED) {
-                this.activity.speak("seek", this.book.id, i);
+                this.activity.speak("seek", this.book.id, savedOffset);
             }
         }
     }
 
-    /* JADX INFO: renamed from: lambda$remember$7$com-opedread-Reader, reason: not valid java name */
-    /* synthetic */ void m144lambda$remember$7$comopedreadReader(int i) {
-        this.activity.store.savePosition(this.book, i);
+    void saveReadingPosition(int savedOffset) {
+        this.activity.store.savePosition(this.book, savedOffset);
     }
 
-    private void show(int i, int i2) {
+    private void show(int requestedOffset, int animationDirection) {
         ReadingPage.Paginator paginator = this.pages;
         if (paginator == null) {
             return;
         }
-        ReadingPage readingPagePage = paginator.page(i);
+        ReadingPage readingPagePage = paginator.page(requestedOffset);
         this.page = readingPagePage;
         this.position = readingPagePage.start;
         paintPage();
         this.prose.animate().cancel();
-        if (i2 != 0 && Ui.motion()) {
-            this.prose.setTranslationX(this.ui.d(21.0f) * i2 * (this.rightToLeft ? -1 : 1));
+        if (animationDirection != 0 && Ui.motion()) {
+            this.prose.setTranslationX(this.ui.d(21.0f) * animationDirection * (this.rightToLeft ? -1 : 1));
             this.prose.setAlpha(0.55f);
             this.prose.animate().translationX(0.0f).alpha(1.0f).setDuration(210L).setInterpolator(new PathInterpolator(0.22f, 0.72f, 0.25f, 1.0f)).start();
         } else {
             this.prose.setAlpha(1.0f);
             this.prose.setTranslationX(0.0f);
         }
-        int iChapterAt = this.book.chapterAt(this.position);
-        this.crumb.setText(AppLanguage.text(this.book.chapters.get(iChapterAt).title));
-        this.crumb.setVisibility((this.book.chapters.get(iChapterAt).start != this.position || this.book.chapters.get(iChapterAt).title.equals("正文")) ? 0 : 8);
+        int chapterIndex = this.book.chapterAt(this.position);
+        this.crumb.setText(AppLanguage.text(this.book.chapters.get(chapterIndex).title));
+        this.crumb.setVisibility((this.book.chapters.get(chapterIndex).start != this.position || this.book.chapters.get(chapterIndex).title.equals("正文")) ? 0 : 8);
         refreshProgress();
         this.prev.setEnabled(this.position > 0);
         this.prev.setAlpha(this.position > 0 ? 1.0f : 0.4f);
@@ -462,13 +426,13 @@ final class Reader {
 
     private void refreshProgress() {
         SpeechService.State state = SpeechService.state();
-        int iPercent = BookStore.percent((state.book == this.book.id && state.active()) ? state.position : this.position, this.text.length());
+        int percentRead = BookStore.percent((state.book == this.book.id && state.active()) ? state.position : this.position, this.text.length());
         if (state.book == this.book.id && state.status == SpeechService.Status.FINISHED) {
-            iPercent = 100;
+            percentRead = 100;
         }
-        this.progressLabel.setText(iPercent + "%");
-        this.progressLabel.setContentDescription(AppLanguage.text("阅读进度 ") + iPercent + "%");
-        this.progress.progress(iPercent);
+        this.progressLabel.setText(percentRead + "%");
+        this.progressLabel.setContentDescription(AppLanguage.text("阅读进度 ") + percentRead + "%");
+        this.progress.progress(percentRead);
     }
 
     private void paintPage() {
@@ -481,15 +445,14 @@ final class Reader {
             return;
         }
         SpannableString spannableString = new SpannableString(this.page.content);
-        int iMax = Math.max(0, state.position - this.page.start);
-        int iMin = Math.min(spannableString.length(), state.end - this.page.start);
-        if (iMax < iMin) {
-            spannableString.setSpan(new BackgroundColorSpan(Ui.c(Color.red(this.pageColor) < 100 ? "#365245" : "#D8ECDD")), iMax, iMin, 33);
+        int highlightStart = Math.max(0, state.position - this.page.start);
+        int highlightEnd = Math.min(spannableString.length(), state.end - this.page.start);
+        if (highlightStart < highlightEnd) {
+            spannableString.setSpan(new BackgroundColorSpan(Ui.c(Color.red(this.pageColor) < 100 ? "#365245" : "#D8ECDD")), highlightStart, highlightEnd, 33);
         }
         this.prose.setText(spannableString);
     }
 
-    /* JADX WARN: Code duplicated, block: B:86:0x0162  */
     void updateSpeech() {
         if (closed) {
             return;
@@ -547,45 +510,45 @@ final class Reader {
     private void toggle() {
         SpeechTiming.mark("tap", "book=" + this.book.id);
         SpeechService.State state = SpeechService.state();
-        boolean z = false;
+        boolean resumeNarration = false;
         if (state.book == this.book.id && state.active()) {
             this.activity.speak("pause", this.book.id, 0);
             return;
         }
         if (state.book == this.book.id && this.page != null && ((state.status == SpeechService.Status.PAUSED || state.status == SpeechService.Status.ERROR) && state.position >= this.page.start && state.position <= this.page.end)) {
-            z = true;
+            resumeNarration = true;
         }
-        this.activity.speak("play", this.book.id, z ? state.position : this.position);
+        this.activity.speak("play", this.book.id, resumeNarration ? state.position : this.position);
     }
 
     private void refreshTimer() {
-        String strText;
+        String timerDescription;
         if (this.closed) {
             return;
         }
         this.main.removeCallbacks(this.countdown);
-        long j = SpeechService.state().timer;
-        int iMax = this.preferences.getInt("pending.timer", 0);
-        if (j > 0) {
-            iMax = (int) Math.max(0L, ((j - SystemClock.elapsedRealtime()) + 59999) / 60000);
+        long timerDeadline = SpeechService.state().timer;
+        int remainingMinutes = this.preferences.getInt("pending.timer", 0);
+        if (timerDeadline > 0) {
+            remainingMinutes = (int) Math.max(0L, ((timerDeadline - SystemClock.elapsedRealtime()) + 59999) / 60000);
         }
         Ui.Icon icon = this.timerButton;
         Ui.Palette palette = this.readerPalette;
-        icon.change("timer", iMax > 0 ? palette.primaryInk : palette.accent);
+        icon.change("timer", remainingMinutes > 0 ? palette.primaryInk : palette.accent);
         Ui ui = this.ui;
         Ui.Icon icon2 = this.timerButton;
-        int i = iMax > 0 ? this.readerPalette.accent : 0;
+        int timerAccent = remainingMinutes > 0 ? this.readerPalette.accent : 0;
         Panels panels = this.activity.panels;
         Objects.requireNonNull(panels);
-        ui.interactive(icon2, i, 30.0f, new Reader$$ExternalSyntheticLambda5(panels));
+        ui.interactive(icon2, timerAccent, 30.0f, () -> panels.timer());
         Ui.Icon icon3 = this.timerButton;
-        if (iMax > 0) {
-            strText = AppLanguage.text("定时停止，") + iMax + AppLanguage.text(" 分钟");
+        if (remainingMinutes > 0) {
+            timerDescription = AppLanguage.text("定时停止，") + remainingMinutes + AppLanguage.text(" 分钟");
         } else {
-            strText = AppLanguage.text("定时停止");
+            timerDescription = AppLanguage.text("定时停止");
         }
-        icon3.setContentDescription(strText);
-        if (j > 0) {
+        icon3.setContentDescription(timerDescription);
+        if (timerDeadline > 0) {
             this.main.postDelayed(this.countdown, 1000L);
         }
     }
@@ -605,25 +568,24 @@ final class Reader {
         linearLayout.setBackground(ui.outlined(ui.paint.warning, 18.0f, this.ui.paint.separator));
         this.overlay.setElevation(this.ui.d(4.0f));
         this.ui.padding(this.overlay, 13.0f, 9.0f, 12.0f, 9.0f);
-        LinearLayout linearLayoutRow = this.ui.row();
+        LinearLayout promptHeader = this.ui.row();
         Ui ui2 = this.ui;
-        linearLayoutRow.addView(ui2.icon("volume", ui2.paint.warningInk, 19.0f), new LinearLayout.LayoutParams(this.ui.d(30.0f), this.ui.d(34.0f)));
+        promptHeader.addView(ui2.icon("volume", ui2.paint.warningInk, 19.0f), new LinearLayout.LayoutParams(this.ui.d(30.0f), this.ui.d(34.0f)));
         Ui ui3 = this.ui;
-        TextView textViewText = ui3.text(AppLanguage.text("周围有些吵，需要提高音量吗？"), 15.0f, ui3.paint.warningInk, true);
-        textViewText.setAccessibilityLiveRegion(1);
-        linearLayoutRow.addView(textViewText, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        this.overlay.addView(linearLayoutRow, this.ui.line(-2));
-        LinearLayout linearLayoutRow2 = this.ui.row();
-        linearLayoutRow2.setGravity(8388629);
-        linearLayoutRow2.addView(this.ui.pill(AppLanguage.text("暂不用"), false, () -> Reader.$r8$lambda$HMZgJ8fb2RMNJpOOfp5IhC26Vas(this)));
-        linearLayoutRow2.addView(this.ui.space(8.0f));
-        linearLayoutRow2.addView(this.ui.pill(AppLanguage.text("提高一级"), true, () -> m143lambda$noise$9$comopedreadReader(audioManager)));
-        this.overlay.addView(linearLayoutRow2, this.ui.line(-2));
+        TextView promptText = ui3.text(AppLanguage.text("周围有些吵，需要提高音量吗？"), 15.0f, ui3.paint.warningInk, true);
+        promptText.setAccessibilityLiveRegion(1);
+        promptHeader.addView(promptText, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        this.overlay.addView(promptHeader, this.ui.line(-2));
+        LinearLayout volumeActions = this.ui.row();
+        volumeActions.setGravity(8388629);
+        volumeActions.addView(this.ui.pill(AppLanguage.text("暂不用"), false, () -> this.dismissNoise()));
+        volumeActions.addView(this.ui.space(8.0f));
+        volumeActions.addView(this.ui.pill(AppLanguage.text("提高一级"), true, () -> raiseVolumeAndDismissPrompt(audioManager)));
+        this.overlay.addView(volumeActions, this.ui.line(-2));
         this.overlay.setVisibility(0);
     }
 
-    /* JADX INFO: renamed from: lambda$noise$9$com-opedread-Reader, reason: not valid java name */
-    /* synthetic */ void m143lambda$noise$9$comopedreadReader(AudioManager audioManager) {
+    void raiseVolumeAndDismissPrompt(AudioManager audioManager) {
         audioManager.adjustStreamVolume(3, 1, 1);
         dismissNoise();
     }

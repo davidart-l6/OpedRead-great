@@ -19,7 +19,6 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.Objects;
 
-/* JADX INFO: loaded from: classes.dex */
 public class VoiceVoxService extends Service {
     static final int FAILED = 1;
     static final int OK = 0;
@@ -34,7 +33,7 @@ public class VoiceVoxService extends Service {
     private Handler worker;
 
     public static final class Compatibility extends VoiceVoxService {
-        @Override // com.opedread.VoiceVoxService
+        @Override
         boolean compatibility() {
             return true;
         }
@@ -44,7 +43,7 @@ public class VoiceVoxService extends Service {
         return false;
     }
 
-    @Override // android.app.Service
+    @Override
     public void onCreate() {
         super.onCreate();
         this.engine = new VoiceVoxEngine(this, VoicePacks.get(this), compatibility());
@@ -55,12 +54,12 @@ public class VoiceVoxService extends Service {
         this.messenger = new Messenger(this.worker);
     }
 
-    @Override // android.app.Service
+    @Override
     public IBinder onBind(Intent intent) {
         return this.messenger.getBinder();
     }
 
-    @Override // android.app.Service
+    @Override
     public void onDestroy() {
         Handler handler = this.worker;
         VoiceVoxEngine voiceVoxEngine = this.engine;

@@ -1,7 +1,6 @@
 package com.opedread;
 
 import android.content.Context;
-import android.content.res.AssetManager;
 import android.os.Build;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -16,7 +15,6 @@ import java.io.InputStream;
 import java.security.MessageDigest;
 import java.util.Locale;
 
-/* JADX INFO: loaded from: classes.dex */
 final class VoiceVoxRuntime {
     private static final String COMPAT_ASSET = "voicevox-runtime/arm64-1.17.3.bin";
     private static final long COMPAT_BYTES = 15280744;
@@ -91,13 +89,13 @@ final class VoiceVoxRuntime {
 
     private static String copyAndHash(InputStream inputStream, FileOutputStream fileOutputStream) throws IOException {
         MessageDigest messageDigestSha256 = BookStore.sha256();
-        byte[] bArr = new byte[65536];
+        byte[] buffer = new byte[65536];
         while (true) {
-            int i = inputStream.read(bArr);
-            if (i != -1) {
-                messageDigestSha256.update(bArr, 0, i);
+            int bytesRead = inputStream.read(buffer);
+            if (bytesRead != -1) {
+                messageDigestSha256.update(buffer, 0, bytesRead);
                 if (fileOutputStream != null) {
-                    fileOutputStream.write(bArr, 0, i);
+                    fileOutputStream.write(buffer, 0, bytesRead);
                 }
             } else {
                 return BookStore.hex(messageDigestSha256.digest());
