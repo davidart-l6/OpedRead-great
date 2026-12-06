@@ -6,6 +6,8 @@ OpedRead is a local-first Android reader for TXT and DRM-free EPUB 2/3 books. Im
 
 If the TTS model is not downloaded during the first reading, the speech system will default to using the system voice model. To download it, first click the button next to 'Read Aloud' or 'Resume Reading', find 'Offline voice packs' in the pop-up menu and click it, then select the model you want to download from the pop-up menu.
 
+The reader will convert XHTML into plain text, keeping only the alt text for images, and skipping things like SVGs, scripts, and iframes. (EPUB)
+
 If the SHA-256 hash doesn't match after rebuilding from source, don’t be surprised, because the source code went through a disaster recovery after data loss.
 
 But I guarantee the feature is 99.9% usable. (Although I haven't tried it)
@@ -40,6 +42,8 @@ OpedRead 是一款 Android 本地阅读器，支持 TXT 和无 DRM 的 EPUB 2/3�
 支持自定义字体、纸色、阅读进度保存、定时停止、系统语音、离线语音包及可选的自建 VoiceStudio 服务。离线音色安装后可无需联网朗读。
 
 若首次阅读未下载TTS模型，阅读时语音系统会默认调用系统语音模型，若要下载先点击「朗读」或「继续朗读」右边的按钮，在弹出的菜单里找到「端侧语音包」并点击，在弹出的菜单里选择要下载的模型即可。
+
+阅读器会把 XHTML 转成纯文本，图片只保留 alt 文本，SVG、脚本、iframe 等会被跳过。（EPUG）
 
 如果你发现源码重建后无法复原出一样的 SHA-256，请不要惊讶，因为源码经历过一次数据丢失的灾后重建。
 
