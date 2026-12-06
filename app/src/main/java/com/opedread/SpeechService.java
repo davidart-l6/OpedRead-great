@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -38,13 +39,25 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public final class SpeechService extends Service {
+    private static final String TAG = "OpedRead";
     private static final String BOOK = "book";
     private static final String CHANNEL = "reading";
     private static final String MINUTES = "minutes";
     static final String NEXT = "next";
-    private static final int NOTIFICATION = 144;
+    private static final int NOTIFICATION_ID = 144;
+    private static final int OPEN_READER_REQUEST = 10;
+    private static final int PREVIOUS_REQUEST = 11;
+    private static final int PAUSE_REQUEST = 12;
+    private static final int PLAY_REQUEST = 13;
+    private static final int NEXT_REQUEST = 14;
+    private static final int DISMISS_REQUEST = 15;
+    private static final long LOCAL_PROGRESS_SAVE_INTERVAL_MS = 5_000L;
+    private static final long MEDIA_SESSION_ACTIONS = PlaybackState.ACTION_STOP | PlaybackState.ACTION_PAUSE
+            | PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PLAY_PAUSE
+            | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SKIP_TO_NEXT;
     static final String PAUSE = "pause";
     static final String PLAY = "play";
     private static final String POSITION = "position";
@@ -89,7 +102,10 @@ public final class SpeechService extends Service {
     private static final List<Runnable> listeners = new CopyOnWriteArrayList();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService engineThread = Executors.newSingleThreadExecutor(SpeechService::synthesisThread);
-    private final AudioAttributes attributes = new AudioAttributes.Builder().setUsage(1).setContentType(1).build();
+    private final AudioAttributes attributes = new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build();
     private final Runnable sleep = this::sleepFinished;
     private final BroadcastReceiver headphones = new HeadphoneDisconnectReceiver();
     private Status status = Status.IDLE;
@@ -100,12 +116,18 @@ public final class SpeechService extends Service {
     private float speed = 1.0f;
 
     enum Status {
-        IDLE,
-        BUFFERING,
-        PLAYING,
-        PAUSED,
-        FINISHED,
-        ERROR
+        IDLE(PlaybackState.STATE_NONE),
+        BUFFERING(PlaybackState.STATE_BUFFERING),
+        PLAYING(PlaybackState.STATE_PLAYING),
+        PAUSED(PlaybackState.STATE_PAUSED),
+        FINISHED(PlaybackState.STATE_STOPPED),
+        ERROR(PlaybackState.STATE_ERROR);
+
+        final int playbackState;
+
+        Status(int playbackState) {
+            this.playbackState = playbackState;
+        }
     }
 
     @Override
@@ -151,11 +173,14 @@ public final class SpeechService extends Service {
     }
 
     static void command(Context context, String actionName, long bookId, int offset) {
-        Intent intentPutExtra = new Intent(context, SpeechService.class).setAction(actionName).putExtra(BOOK, bookId).putExtra(POSITION, offset);
+        Intent command = new Intent(context, SpeechService.class)
+                .setAction(actionName)
+                .putExtra(BOOK, bookId)
+                .putExtra(POSITION, offset);
         if (actionName.equals(PLAY) || actionName.equals(TOGGLE)) {
-            context.startForegroundService(intentPutExtra);
+            context.startForegroundService(command);
         } else {
-            context.startService(intentPutExtra);
+            context.startService(command);
         }
     }
 
@@ -173,7 +198,7 @@ public final class SpeechService extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (SpeechService.this.wanted && "android.media.AUDIO_BECOMING_NOISY".equals(intent.getAction())) {
+            if (SpeechService.this.wanted && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
                 SpeechService.this.pause(AppLanguage.text("音频输出已断开"));
             }
         }
@@ -204,23 +229,29 @@ public final class SpeechService extends Service {
         this.packs = VoicePacks.get(this);
         this.synthesis = new Synthesis(this);
         this.preferences = Synthesis.prefs(this);
-        this.notices = (NotificationManager) getSystemService(NotificationManager.class);
-        NotificationChannel notificationChannel = new NotificationChannel(CHANNEL, AppLanguage.text("小说朗读"), 2);
+        this.notices = getSystemService(NotificationManager.class);
+        NotificationChannel notificationChannel = new NotificationChannel(
+                CHANNEL, AppLanguage.text("小说朗读"), NotificationManager.IMPORTANCE_LOW);
         notificationChannel.setShowBadge(false);
         this.notices.createNotificationChannel(notificationChannel);
-        this.manager = (AudioManager) getSystemService(AudioManager.class);
-        this.focus = new AudioFocusRequest.Builder(1).setAudioAttributes(this.attributes).setWillPauseWhenDucked(true).setOnAudioFocusChangeListener(focusChange -> this.focusChanged(focusChange), this.main).build();
-        PowerManager.WakeLock wakeLockNewWakeLock = ((PowerManager) getSystemService(PowerManager.class)).newWakeLock(1, "OpedRead:playback");
-        this.wake = wakeLockNewWakeLock;
-        wakeLockNewWakeLock.setReferenceCounted(false);
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(this.headphones, new IntentFilter("android.media.AUDIO_BECOMING_NOISY"), 4);
+        this.manager = getSystemService(AudioManager.class);
+        this.focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(this.attributes)
+                .setWillPauseWhenDucked(true)
+                .setOnAudioFocusChangeListener(this::focusChanged, this.main)
+                .build();
+        this.wake = getSystemService(PowerManager.class)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OpedRead:playback");
+        this.wake.setReferenceCounted(false);
+        IntentFilter noisyAudio = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(this.headphones, noisyAudio, Context.RECEIVER_NOT_EXPORTED);
         } else {
-            registerReceiver(this.headphones, new IntentFilter("android.media.AUDIO_BECOMING_NOISY"));
+            registerReceiver(this.headphones, noisyAudio);
         }
         MediaSession mediaSession = new MediaSession(this, "OpedRead");
         this.session = mediaSession;
-        mediaSession.setFlags(3);
+        mediaSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
         this.session.setCallback(new MediaSessionControls(), this.main);
         this.session.setSessionActivity(open(0L));
         File[] staleAudio = new File(getCacheDir(), "narration").listFiles();
@@ -268,39 +299,39 @@ public final class SpeechService extends Service {
             return START_NOT_STICKY;
         }
         switch (intent.getAction()) {
-            case "previous":
+            case PREVIOUS:
                 jumpChapter(-1);
                 break;
-            case "reload":
+            case RELOAD:
                 if (wanted && book != null) {
                     start(book.id, position);
                 }
                 break;
-            case "toggle":
+            case TOGGLE:
                 if (wanted) {
                     pause("");
                 } else {
                     resume();
                 }
                 break;
-            case "next":
+            case NEXT:
                 jumpChapter(1);
                 break;
-            case "play":
+            case PLAY:
                 start(intent.getLongExtra(BOOK, 0L), intent.getIntExtra(POSITION, 0));
                 break;
-            case "seek":
+            case SEEK:
                 if (book != null && book.id == intent.getLongExtra(BOOK, 0L)) {
                     seek(intent.getIntExtra(POSITION, 0));
                 }
                 break;
-            case "stop":
+            case STOP:
                 stop();
                 break;
-            case "pause":
+            case PAUSE:
                 pause("");
                 break;
-            case "timer":
+            case TIMER:
                 setTimer(intent.getIntExtra(MINUTES, 0));
                 break;
             default:
@@ -384,7 +415,8 @@ public final class SpeechService extends Service {
                 });
                 return;
             }
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            Log.w(TAG, "Reading narration text failed: " + failure.getClass().getSimpleName());
         }
         main.post(() -> {
             if (isCurrentNarration(requestGeneration)) {
@@ -419,7 +451,7 @@ public final class SpeechService extends Service {
             advance();
             return;
         }
-        VoiceVoxEngine.Tuning tuning = "voicevox".equals(this.source) ? VoiceVoxEngine.Tuning.read(this.preferences) : VoiceVoxEngine.Tuning.STANDARD;
+        VoiceVoxEngine.Tuning tuning = Synthesis.VOICEVOX.equals(this.source) ? VoiceVoxEngine.Tuning.read(this.preferences) : VoiceVoxEngine.Tuning.STANDARD;
         this.localPlayback = new LocalPlayback(LocalVoice.get(this), this.book, this.text, this.position,
                 this.source, this.voice, this.language, this.speed, tuning, this.main, this.attributes,
                 new LocalNarrationListener(generation));
@@ -496,7 +528,7 @@ public final class SpeechService extends Service {
             return;
         }
         this.position = next.start;
-        if ("system".equals(this.source)) {
+        if (Synthesis.SYSTEM.equals(this.source)) {
             playSystem(next);
             return;
         }
@@ -588,9 +620,9 @@ public final class SpeechService extends Service {
             fail(th.getMessage());
             return;
         }
-        if ("auto".equals(this.preferences.getString("source", "auto")) && !"system".equals(this.source)) {
-            this.source = "system";
-            this.voice = this.preferences.getString(Synthesis.voiceKey("system", this.language), "");
+        if (Synthesis.AUTO.equals(this.preferences.getString(Synthesis.PREF_SOURCE, Synthesis.AUTO)) && !Synthesis.SYSTEM.equals(this.source)) {
+            this.source = Synthesis.SYSTEM;
+            this.voice = this.preferences.getString(Synthesis.voiceKey(Synthesis.SYSTEM, this.language), "");
             this.note = AppLanguage.text("端侧语音暂不可用，已切换到系统语音");
             advance();
             return;
@@ -713,7 +745,7 @@ public final class SpeechService extends Service {
         if (initialized) {
             configureSystem();
         }
-        if (this.wanted && "system".equals(this.source)) {
+        if (this.wanted && Synthesis.SYSTEM.equals(this.source)) {
             advance();
         }
     }
@@ -787,7 +819,7 @@ public final class SpeechService extends Service {
         long nowMillis = SystemClock.elapsedRealtime();
         if (LocalVoice.isLocal(this.source)) {
             long lastSavedAt = this.lastPlayingSave;
-            if (lastSavedAt == 0 || nowMillis - lastSavedAt >= 5000) {
+            if (lastSavedAt == 0 || nowMillis - lastSavedAt >= LOCAL_PROGRESS_SAVE_INTERVAL_MS) {
                 save();
                 this.lastPlayingSave = nowMillis;
             }
@@ -839,10 +871,10 @@ public final class SpeechService extends Service {
 
     private void setTimer(int minutes) {
         this.main.removeCallbacks(this.sleep);
-        long stopAtMillis = minutes > 0 ? SystemClock.elapsedRealtime() + (((long) minutes) * 60000) : 0L;
-        this.deadline = stopAtMillis;
-        if (stopAtMillis > 0) {
-            this.main.postDelayed(this.sleep, ((long) minutes) * 60000);
+        long durationMs = TimeUnit.MINUTES.toMillis(minutes);
+        this.deadline = durationMs > 0 ? SystemClock.elapsedRealtime() + durationMs : 0L;
+        if (this.deadline > 0) {
+            this.main.postDelayed(this.sleep, durationMs);
         }
         publish();
         notifyPlayback();
@@ -863,10 +895,10 @@ public final class SpeechService extends Service {
     }
 
     private void focusChanged(int focusChange) {
-        if (this.wanted) {
-            if (focusChange == -1 || focusChange == -2 || focusChange == -3) {
-                pause(AppLanguage.text("朗读已暂停"));
-            }
+        if (this.wanted && (focusChange == AudioManager.AUDIOFOCUS_LOSS
+                || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)) {
+            pause(AppLanguage.text("朗读已暂停"));
         }
     }
 
@@ -960,7 +992,7 @@ public final class SpeechService extends Service {
 
     private void stop() {
         hold(Status.IDLE, "");
-        this.notices.cancel(144);
+        this.notices.cancel(NOTIFICATION_ID);
         this.session.setActive(false);
         stopSelf();
     }
@@ -983,20 +1015,11 @@ public final class SpeechService extends Service {
         int publishedPosition = this.position;
         Built built = this.current;
         snapshot = new State(bookId, publishedPosition, built == null ? publishedPosition : built.chunk.end, this.status, this.source, this.note, this.deadline);
-        int platformState = this.status == Status.PAUSED ? 2 : 0;
-        if (this.status == Status.PLAYING) {
-            platformState = 3;
-        }
-        if (this.status == Status.BUFFERING) {
-            platformState = 6;
-        }
-        if (this.status == Status.FINISHED) {
-            platformState = 1;
-        }
-        if (this.status == Status.ERROR) {
-            platformState = 7;
-        }
-        this.session.setPlaybackState(new PlaybackState.Builder().setActions(567L).setState(platformState, -1L, this.status == Status.PLAYING ? this.speed : 0.0f).build());
+        this.session.setPlaybackState(new PlaybackState.Builder()
+                .setActions(MEDIA_SESSION_ACTIONS)
+                .setState(this.status.playbackState, PlaybackState.PLAYBACK_POSITION_UNKNOWN,
+                        this.status == Status.PLAYING ? this.speed : 0.0f)
+                .build());
         metadata();
         Iterator<Runnable> listenerIterator = listeners.iterator();
         while (listenerIterator.hasNext()) {
@@ -1008,52 +1031,74 @@ public final class SpeechService extends Service {
         if (this.book == null) {
             return;
         }
-        this.session.setMetadata(new MediaMetadata.Builder().putString("android.media.metadata.TITLE", this.book.title).putString("android.media.metadata.ARTIST", this.book.chapters.get(this.book.chapterAt(this.position)).title).build());
+        this.session.setMetadata(new MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, this.book.title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, this.book.chapters.get(this.book.chapterAt(this.position)).title)
+                .build());
     }
 
     private PendingIntent open(long bookId) {
-        return PendingIntent.getActivity(this, 10, new Intent(this, MainActivity.class).setFlags(603979776).putExtra(BOOK, bookId), 201326592);
+        Intent reader = new Intent(this, MainActivity.class)
+                .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(BOOK, bookId);
+        return PendingIntent.getActivity(this, OPEN_READER_REQUEST, reader,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private PendingIntent command(String actionName, int offset, boolean startInForeground) {
+    private PendingIntent command(String actionName, int requestCode, boolean startInForeground) {
         Intent action = new Intent(this, SpeechService.class).setAction(actionName);
         if (startInForeground) {
-            return PendingIntent.getForegroundService(this, offset, action, 67108864);
+            return PendingIntent.getForegroundService(this, requestCode, action, PendingIntent.FLAG_IMMUTABLE);
         }
-        return PendingIntent.getService(this, offset, action, 67108864);
+        return PendingIntent.getService(this, requestCode, action, PendingIntent.FLAG_IMMUTABLE);
     }
 
     private Notification notification() {
         BookStore.Book book = this.book;
         String notificationTitle = book == null ? "OpedRead" : book.title;
-        BookStore.Book chapterBook = this.book;
-        String chapterTitle = chapterBook == null ? AppLanguage.text("正在打开") : chapterBook.chapters.get(this.book.chapterAt(this.position)).title;
+        String chapterTitle = book == null ? AppLanguage.text("正在打开") : book.chapters.get(book.chapterAt(this.position)).title;
         if (this.status == Status.BUFFERING) {
             chapterTitle = AppLanguage.text("正在准备朗读");
         }
         if (!this.note.isEmpty() && !this.wanted) {
             chapterTitle = this.note;
         }
-        Notification.Builder onlyAlertOnce = new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_media_book).setContentTitle(notificationTitle).setContentText(chapterTitle).setShowWhen(false).setVisibility(1).setOnlyAlertOnce(true);
-        BookStore.Book notificationBook = this.book;
-        Notification.Builder builderAddAction = onlyAlertOnce.setContentIntent(open(notificationBook == null ? this.requestedBook : notificationBook.id)).setDeleteIntent(command(STOP, 15, false)).setOngoing(this.wanted).addAction(new Notification.Action.Builder(R.drawable.ic_media_back, AppLanguage.text("上一章"), command(PREVIOUS, 11, false)).build());
         boolean narrating = this.wanted;
-        return builderAddAction.addAction(new Notification.Action.Builder(narrating ? R.drawable.ic_media_pause : R.drawable.ic_media_play, narrating ? AppLanguage.text("暂停") : AppLanguage.text("播放"), narrating ? command(PAUSE, 12, false) : command(TOGGLE, 13, true)).build()).addAction(new Notification.Action.Builder(R.drawable.ic_media_next, AppLanguage.text("下一章"), command(NEXT, 14, false)).build()).setStyle(new Notification.MediaStyle().setMediaSession(this.session.getSessionToken()).setShowActionsInCompactView(0, 1, 2)).build();
+        return new Notification.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_media_book)
+                .setContentTitle(notificationTitle)
+                .setContentText(chapterTitle)
+                .setShowWhen(false)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(open(book == null ? this.requestedBook : book.id))
+                .setDeleteIntent(command(STOP, DISMISS_REQUEST, false))
+                .setOngoing(narrating)
+                .addAction(new Notification.Action.Builder(R.drawable.ic_media_back, AppLanguage.text("上一章"),
+                        command(PREVIOUS, PREVIOUS_REQUEST, false)).build())
+                .addAction(new Notification.Action.Builder(narrating ? R.drawable.ic_media_pause : R.drawable.ic_media_play,
+                        narrating ? AppLanguage.text("暂停") : AppLanguage.text("播放"),
+                        narrating ? command(PAUSE, PAUSE_REQUEST, false) : command(TOGGLE, PLAY_REQUEST, true)).build())
+                .addAction(new Notification.Action.Builder(R.drawable.ic_media_next, AppLanguage.text("下一章"),
+                        command(NEXT, NEXT_REQUEST, false)).build())
+                .setStyle(new Notification.MediaStyle().setMediaSession(this.session.getSessionToken())
+                        .setShowActionsInCompactView(0, 1, 2))
+                .build();
     }
 
     private void enterForeground() {
         Notification notification = notification();
-        if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(144, notification, 2);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         } else {
-            startForeground(144, notification);
+            startForeground(NOTIFICATION_ID, notification);
         }
         this.foreground = true;
     }
 
     private void notifyPlayback() {
         if (this.foreground || this.book != null) {
-            this.notices.notify(144, notification());
+            this.notices.notify(NOTIFICATION_ID, notification());
         }
     }
 

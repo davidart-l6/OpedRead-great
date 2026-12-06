@@ -393,7 +393,8 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> showLoadedBook(requestToken, book, bookText, requestedPosition));
                 return;
             }
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            Log.w("OpedRead", "Loading reader text failed: " + failure.getClass().getSimpleName());
         }
         runOnUiThread(() -> reportBookOpenFailure(requestToken));
     }
@@ -908,7 +909,8 @@ public final class MainActivity extends Activity {
                 } else {
                     unsupportedFiles++;
                 }
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException failure) {
+                Log.w("OpedRead", "Reading selected document metadata failed: " + failure.getClass().getSimpleName());
             }
         }
         int skippedFileCount = unsupportedFiles;
@@ -1023,7 +1025,7 @@ public final class MainActivity extends Activity {
     void recode(BookStore.Book book, String charset) {
         SpeechService.State state = SpeechService.state();
         if (state.book == book.id && state.status != SpeechService.Status.IDLE) {
-            speak("stop", book.id, 0);
+            speak(SpeechService.STOP, book.id, 0);
         }
         toast(AppLanguage.text("正在重新解码…"));
         BookStore.IO.execute(() -> reencodeBookOnDisk(book, charset));
@@ -1058,7 +1060,7 @@ public final class MainActivity extends Activity {
     void removeBook(BookStore.Book book) {
         SpeechService.State state = SpeechService.state();
         if (state.book == book.id && state.status != SpeechService.Status.IDLE) {
-            speak("stop", book.id, 0);
+            speak(SpeechService.STOP, book.id, 0);
         }
         BookStore.IO.execute(() -> deleteBookOnDisk(book));
     }
@@ -1089,7 +1091,7 @@ public final class MainActivity extends Activity {
     void reloadSpeech() {
         SpeechService.State state = SpeechService.state();
         if (state.active()) {
-            speak("reload", state.book, state.position);
+            speak(SpeechService.RELOAD, state.book, state.position);
         } else {
             warmSpeech();
         }

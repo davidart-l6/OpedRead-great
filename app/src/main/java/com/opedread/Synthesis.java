@@ -32,6 +32,8 @@ final class Synthesis {
     static final String SERVER = "server";
     static final String DEFAULT_STUDIO_VOICE = "default";
     static final String SYSTEM = "system";
+    static final String VOICEVOX = "voicevox";
+    static final String PREF_SOURCE = "source";
     private final Context context;
     private final AtomicReference<VoiceStudioConnection> openRequest = new AtomicReference<>();
     private static final String[] AUTOMATIC_VOICE_PACKS = {"kokoro-multi-int8", "supertonic3-int8"};
@@ -39,11 +41,11 @@ final class Synthesis {
     private static final String[] KOKORO_MALE = "009 010 011 012 013 014 015 016 020 025 029 030 031 033 034 035 037 041 045 050 052 053 054 055 056 057 058 061 062 063 064 065 066 068 069 080 081 082 089 091 095 096 097 098 100".split(" ");
 
     private static String selectedSource(SharedPreferences sharedPreferences) {
-        String source = sharedPreferences.getString("source", AUTO);
+        String source = sharedPreferences.getString(PREF_SOURCE, AUTO);
         if (AUTO.equals(source) || SYSTEM.equals(source) || SERVER.equals(source) || LocalVoice.isLocal(source)) {
             return source;
         }
-        sharedPreferences.edit().remove("source").apply();
+        sharedPreferences.edit().remove(PREF_SOURCE).apply();
         return AUTO;
     }
 
@@ -63,11 +65,11 @@ final class Synthesis {
         String configuredSource = selectedSource(sharedPreferences);
         String language = Locale.forLanguageTag(languageTag).getLanguage();
         boolean isJapanese = "ja".equals(language);
-        if (!AUTO.equals(configuredSource) && (!"voicevox".equals(configuredSource) || (isJapanese && voicePacks.supportsVoiceVox))) {
+        if (!AUTO.equals(configuredSource) && (!VOICEVOX.equals(configuredSource) || (isJapanese && voicePacks.supportsVoiceVox))) {
             return configuredSource;
         }
         if (isJapanese && voicePacks.voiceVox.ready(voicePacks)) {
-            return "voicevox";
+            return VOICEVOX;
         }
         for (String packId : AUTOMATIC_VOICE_PACKS) {
             VoicePacks.Pack packFind = voicePacks.find(packId);
@@ -91,7 +93,7 @@ final class Synthesis {
         if ("supertonic3-int8".equals(source)) {
             return "VoiceStudio · Supertonic 3";
         }
-        return "voicevox".equals(source) ? "VoiceStudio · VOICEVOX" : AppLanguage.text("VoiceStudio 优先");
+        return VOICEVOX.equals(source) ? "VoiceStudio · VOICEVOX" : AppLanguage.text("VoiceStudio 优先");
     }
 
     static String voiceKey(String source, String languageTag) {
@@ -99,7 +101,7 @@ final class Synthesis {
     }
 
     static String defaultVoice(String source, String languageTag) {
-        if ("voicevox".equals(source)) {
+        if (VOICEVOX.equals(source)) {
             return "2";
         }
         if ("kokoro-multi-int8".equals(source)) {
@@ -113,7 +115,7 @@ final class Synthesis {
 
     static String voice(VoicePacks voicePacks, SharedPreferences sharedPreferences, String source, String languageTag) {
         String savedVoice = sharedPreferences.getString(voiceKey(source, languageTag), defaultVoice(source, languageTag));
-        return "voicevox".equals(source) ? voicePacks.voiceVox.selected(voicePacks, savedVoice) : savedVoice;
+        return VOICEVOX.equals(source) ? voicePacks.voiceVox.selected(voicePacks, savedVoice) : savedVoice;
     }
 
     static final class Choice {

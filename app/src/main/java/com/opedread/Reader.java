@@ -387,7 +387,7 @@ final class Reader {
         SpeechService.State state = SpeechService.state();
         if (state.book == this.book.id) {
             if (state.active() || state.status == SpeechService.Status.PAUSED) {
-                this.activity.speak("seek", this.book.id, savedOffset);
+                this.activity.speak(SpeechService.SEEK, this.book.id, savedOffset);
             }
         }
     }
@@ -512,13 +512,13 @@ final class Reader {
         SpeechService.State state = SpeechService.state();
         boolean resumeNarration = false;
         if (state.book == this.book.id && state.active()) {
-            this.activity.speak("pause", this.book.id, 0);
+            this.activity.speak(SpeechService.PAUSE, this.book.id, 0);
             return;
         }
         if (state.book == this.book.id && this.page != null && ((state.status == SpeechService.Status.PAUSED || state.status == SpeechService.Status.ERROR) && state.position >= this.page.start && state.position <= this.page.end)) {
             resumeNarration = true;
         }
-        this.activity.speak("play", this.book.id, resumeNarration ? state.position : this.position);
+        this.activity.speak(SpeechService.PLAY, this.book.id, resumeNarration ? state.position : this.position);
     }
 
     private void refreshTimer() {

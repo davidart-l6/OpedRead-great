@@ -82,7 +82,7 @@ final class LocalVoice implements ComponentCallbacks2 {
     }
 
     static boolean isLocal(String source) {
-        return "kokoro-multi-int8".equals(source) || "supertonic3-int8".equals(source) || "voicevox".equals(source);
+        return "kokoro-multi-int8".equals(source) || "supertonic3-int8".equals(source) || Synthesis.VOICEVOX.equals(source);
     }
 
     private LocalVoice(Context context) {
@@ -131,7 +131,7 @@ final class LocalVoice implements ComponentCallbacks2 {
                         warmNormalizer();
                     }
                     synchronized (this.packs.modelFiles) {
-                        if ("voicevox".equals(source)) {
+                        if (Synthesis.VOICEVOX.equals(source)) {
                             if (this.engine != null) {
                                 releaseEngine();
                             }
@@ -256,7 +256,7 @@ final class LocalVoice implements ComponentCallbacks2 {
                 checkCancellation(booleanSupplier);
                 return clipTake;
             }
-            if ("voicevox".equals(source)) {
+            if (Synthesis.VOICEVOX.equals(source)) {
                 checkCancellation(booleanSupplier);
                 if (this.engine != null) {
                     releaseEngine();

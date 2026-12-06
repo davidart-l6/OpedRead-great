@@ -359,9 +359,9 @@ final class Panels {
         Sheet sheet = this.activity.sheet(AppLanguage.text("朗读"));
         String readingLanguage = Synthesis.language(this.prefs, reader.book);
         String activeEngine = Synthesis.source(this.activity.packs, this.prefs, readingLanguage);
-        String selectedEngine = this.prefs.getString("source", "auto");
+        String selectedEngine = this.prefs.getString(Synthesis.PREF_SOURCE, Synthesis.AUTO);
         LinearLayout linearLayout = sheet.body;
-        if ("auto".equals(selectedEngine)) {
+        if (Synthesis.AUTO.equals(selectedEngine)) {
             strSourceLabel = AppLanguage.text("自动  ·  ") + Synthesis.sourceLabel(activeEngine);
         } else {
             strSourceLabel = Synthesis.sourceLabel(activeEngine);
@@ -376,7 +376,7 @@ final class Panels {
         MainActivity mainActivity = this.activity;
         Objects.requireNonNull(mainActivity);
         valueSlider(controls, AppLanguage.text("语速"), 26, speedProgress, speedLabel, changeSpeed, () -> mainActivity.reloadSpeech());
-        if ("voicevox".equals(activeEngine)) {
+        if (Synthesis.VOICEVOX.equals(activeEngine)) {
             row(sheet.body, "wave", AppLanguage.text("音调与语调"), "VOICEVOX", () -> showJapaneseVoiceTuning(reader));
             VoiceVoxCatalog.Style style = this.activity.packs.voiceVox.style(Synthesis.voice(this.activity.packs, this.prefs, activeEngine, readingLanguage));
             if (style != null && (terms = this.activity.packs.voiceVox.terms(style.role)) != null) {
@@ -426,7 +426,7 @@ final class Panels {
 
     private String voiceName(String engine, String languageTag) {
         String voiceId = Synthesis.voice(this.activity.packs, this.prefs, engine, languageTag);
-        if ("voicevox".equals(engine)) {
+        if (Synthesis.VOICEVOX.equals(engine)) {
             VoiceVoxCatalog.Style style = this.activity.packs.voiceVox.style(voiceId);
             return (style == null || !this.activity.packs.ready(style.pack)) ? AppLanguage.text("下载角色语音") : style.name;
         }
@@ -438,7 +438,7 @@ final class Panels {
         if (voiceId.isEmpty() || voiceId.equals(Synthesis.DEFAULT_STUDIO_VOICE)) {
             return AppLanguage.text("默认声音");
         }
-        if ("system".equals(engine)) {
+        if (Synthesis.SYSTEM.equals(engine)) {
             return AppLanguage.text("已选择系统声音");
         }
         return this.prefs.getString(Synthesis.voiceKey(engine, languageTag) + ".name", voiceId);
@@ -447,12 +447,12 @@ final class Panels {
     private void sources(Reader reader) {
         String packAvailability;
         Sheet sheet = this.activity.sheet(AppLanguage.text("语音来源"));
-        String selectedEngine = this.prefs.getString("source", "auto");
-        choiceRow(sheet.body, AppLanguage.text("自动"), AppLanguage.text("有兼容端侧语音包时优先使用"), "auto".equals(selectedEngine), () -> selectAutomaticSource(reader));
-        choiceRow(sheet.body, AppLanguage.text("系统语音"), AppLanguage.text("使用设备已安装的语音"), "system".equals(selectedEngine), () -> selectSystemSource(reader));
+        String selectedEngine = this.prefs.getString(Synthesis.PREF_SOURCE, Synthesis.AUTO);
+        choiceRow(sheet.body, AppLanguage.text("自动"), AppLanguage.text("有兼容端侧语音包时优先使用"), Synthesis.AUTO.equals(selectedEngine), () -> selectAutomaticSource(reader));
+        choiceRow(sheet.body, AppLanguage.text("系统语音"), AppLanguage.text("使用设备已安装的语音"), Synthesis.SYSTEM.equals(selectedEngine), () -> selectSystemSource(reader));
         if (this.activity.packs.supportsVoiceVox && this.activity.packs.voiceVox.dictionary != null) {
             boolean yVar = this.activity.packs.voiceVox.ready(this.activity.packs);
-            choiceRow(sheet.body, Synthesis.sourceLabel("voicevox"), yVar ? AppLanguage.text("日语 · 已安装") : AppLanguage.text("日语 · 需要下载语音包"), "voicevox".equals(selectedEngine), () -> selectJapaneseSource(yVar, reader));
+            choiceRow(sheet.body, Synthesis.sourceLabel(Synthesis.VOICEVOX), yVar ? AppLanguage.text("日语 · 已安装") : AppLanguage.text("日语 · 需要下载语音包"), Synthesis.VOICEVOX.equals(selectedEngine), () -> selectJapaneseSource(yVar, reader));
         }
         for (VoicePacks.Pack pack : this.activity.packs.list()) {
             boolean matchesLanguage = pack.languages.contains(Locale.forLanguageTag(Synthesis.language(this.prefs, reader.book)).getLanguage());
@@ -463,24 +463,24 @@ final class Panels {
             }
             choiceRow(sheet.body, Synthesis.sourceLabel(pack.id), packAvailability, pack.id.equals(selectedEngine), () -> selectOfflineSource(pack, reader, matchesLanguage));
         }
-        choiceRow(sheet.body, AppLanguage.text("VoiceStudio · 电脑"), this.prefs.getString("host", "").isEmpty() ? AppLanguage.text("连接自己的 VoiceStudio 服务") : AppLanguage.text("已配置"), "server".equals(selectedEngine), () -> selectVoiceStudioSource(reader));
+        choiceRow(sheet.body, AppLanguage.text("VoiceStudio · 电脑"), this.prefs.getString("host", "").isEmpty() ? AppLanguage.text("连接自己的 VoiceStudio 服务") : AppLanguage.text("已配置"), Synthesis.SERVER.equals(selectedEngine), () -> selectVoiceStudioSource(reader));
         row(sheet.body, null, AppLanguage.text("电脑连接设置"), "", () -> showVoiceStudioConnection(reader));
         sheet.show();
     }
 
     void selectAutomaticSource(Reader reader) {
-        selectSource(reader, "auto");
+        selectSource(reader, Synthesis.AUTO);
     }
 
     void selectSystemSource(Reader reader) {
-        selectSource(reader, "system");
+        selectSource(reader, Synthesis.SYSTEM);
     }
 
     void selectJapaneseSource(boolean installed, Reader reader) {
         if (!installed) {
             packList(reader, true);
         } else if ("ja".equals(Locale.forLanguageTag(Synthesis.language(this.prefs, reader.book)).getLanguage())) {
-            selectSource(reader, "voicevox");
+            selectSource(reader, Synthesis.VOICEVOX);
         } else {
             this.activity.toast(AppLanguage.text("请先把这本书的朗读语言设为日语"));
         }
@@ -500,7 +500,7 @@ final class Panels {
         if (this.prefs.getString("host", "").isEmpty()) {
             connection(reader);
         } else {
-            selectSource(reader, "server");
+            selectSource(reader, Synthesis.SERVER);
         }
     }
 
@@ -509,13 +509,13 @@ final class Panels {
     }
 
     private void selectSource(Reader reader, String engine) {
-        this.prefs.edit().putString("source", engine).apply();
+        this.prefs.edit().putString(Synthesis.PREF_SOURCE, engine).apply();
         this.activity.reloadSpeech();
         voice(reader);
     }
 
     private void voices(Reader reader, String engine, String languageTag) {
-        if ("voicevox".equals(engine)) {
+        if (Synthesis.VOICEVOX.equals(engine)) {
             Sheet sheet = this.activity.sheet(AppLanguage.text("VOICEVOX 音色"));
             List<Synthesis.Choice> listAvailable = this.activity.packs.voiceVox.available(this.activity.packs);
             String currentCharacterVoice = Synthesis.voice(this.activity.packs, this.prefs, engine, languageTag);
@@ -532,14 +532,14 @@ final class Panels {
         }
         Sheet sheet2 = this.activity.sheet(AppLanguage.text("声音"));
         String currentVoice = this.prefs.getString(Synthesis.voiceKey(engine, languageTag), Synthesis.defaultVoice(engine, languageTag));
-        if ("system".equals(engine)) {
+        if (Synthesis.SYSTEM.equals(engine)) {
             TextView systemLoadingLabel = small(sheet2.body, AppLanguage.text("正在查找设备声音…"));
             sheet2.show();
             TextToSpeech[] textToSpeechArr = new TextToSpeech[1];
             textToSpeechArr[0] = new TextToSpeech(this.activity.getApplicationContext(), (initStatus) -> postSystemVoiceChoices(textToSpeechArr, sheet2, systemLoadingLabel, languageTag, currentVoice, reader, engine, initStatus));
             return;
         }
-        if ("server".equals(engine)) {
+        if (Synthesis.SERVER.equals(engine)) {
             TextView serverLoadingLabel = small(sheet2.body, AppLanguage.text("正在获取 VoiceStudio 声音…"));
             sheet2.foot(this.ui.pill(AppLanguage.text("输入声音 ID"), false, () -> showCustomVoiceEntry(reader, languageTag)));
             sheet2.show();
@@ -740,7 +740,7 @@ final class Panels {
     private void customVoice(Reader reader, String languageTag) {
         Sheet sheet = this.activity.sheet(AppLanguage.text("VoiceStudio 声音 ID"));
         EditText voiceInput = field(AppLanguage.text("声音 ID 或名称"), 1);
-        voiceInput.setText(this.prefs.getString(Synthesis.voiceKey("server", languageTag), Synthesis.DEFAULT_STUDIO_VOICE));
+        voiceInput.setText(this.prefs.getString(Synthesis.voiceKey(Synthesis.SERVER, languageTag), Synthesis.DEFAULT_STUDIO_VOICE));
         sheet.body.addView(voiceInput, this.ui.line(-2));
         sheet.foot(this.ui.pill(AppLanguage.text("使用此声音"), true, () -> applyCustomVoice(voiceInput, sheet, reader, languageTag)));
         sheet.show();
@@ -751,7 +751,7 @@ final class Panels {
         if (voiceId.isEmpty() || voiceId.length() > 160) {
             editText.setError(AppLanguage.text("请输入有效的声音 ID"));
         } else {
-            chooseVoice(sheet, reader, "server", languageTag, voiceId, voiceId);
+            chooseVoice(sheet, reader, Synthesis.SERVER, languageTag, voiceId, voiceId);
         }
     }
 
@@ -1016,11 +1016,11 @@ final class Panels {
     void removeInstalledPack(VoicePacks.Pack pack, Reader reader) {
         SpeechService.State state = SpeechService.state();
         boolean isJapanesePack = VoiceVoxCatalog.isPack(pack.id);
-        if ((state.source.equals(pack.id) || (isJapanesePack && "voicevox".equals(state.source))) && state.status != SpeechService.Status.IDLE) {
-            this.activity.speak("stop", state.book, 0);
+        if ((state.source.equals(pack.id) || (isJapanesePack && Synthesis.VOICEVOX.equals(state.source))) && state.status != SpeechService.Status.IDLE) {
+            this.activity.speak(SpeechService.STOP, state.book, 0);
         }
-        if (pack.id.equals(this.prefs.getString("source", "auto"))) {
-            this.prefs.edit().putString("source", "auto").apply();
+        if (pack.id.equals(this.prefs.getString(Synthesis.PREF_SOURCE, Synthesis.AUTO))) {
+            this.prefs.edit().putString(Synthesis.PREF_SOURCE, Synthesis.AUTO).apply();
         }
         LocalVoice.get(this.activity).packRemoved(pack.id);
         this.activity.packs.remove(pack);
@@ -1164,7 +1164,7 @@ final class Panels {
 
     private void removeConnection(Reader reader) {
         prefs.edit().remove("host").remove("host.token").remove("host.model").remove("host.http-consent")
-                .putString("source", "auto").apply();
+                .putString(Synthesis.PREF_SOURCE, Synthesis.AUTO).apply();
         activity.reloadSpeech();
         voice(reader);
     }
@@ -1189,7 +1189,7 @@ final class Panels {
                         if (!endpoint.equals(savedAddress)) {
                             prefs.edit().remove("host.model").apply();
                         }
-                        selectSource(reader, "server");
+                        selectSource(reader, Synthesis.SERVER);
                     } catch (Exception failure) {
                         connect.setEnabled(true);
                         status.setText(AppLanguage.text("无法保存连接，请重试"));
