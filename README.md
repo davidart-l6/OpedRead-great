@@ -6,7 +6,7 @@ OpedRead is a local-first Android reader for TXT and DRM-free EPUB 2/3 books. Im
 
 If the TTS model is not downloaded during the first reading, the speech system will default to using the system voice model. To download it, first click the button next to 'Read Aloud' or 'Resume Reading', find 'Offline voice packs' in the pop-up menu and click it, then select the model you want to download from the pop-up menu.
 
-If you find that the SHA-256 can’t be restored the same after rebuilding the source code, don’t be surprised, because the source code went through a disaster recovery after data loss.
+If the SHA-256 hash doesn't match after rebuilding from source, don’t be surprised, because the source code went through a disaster recovery after data loss.
 
 But I guarantee the feature is 99.9% usable. (Although I haven't tried it)
 
