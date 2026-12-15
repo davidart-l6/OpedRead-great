@@ -8,7 +8,7 @@ If the TTS model is not downloaded during the first reading, the speech system w
 
 The reader will convert XHTML into plain text, keeping only the alt text for images, and skipping things like SVGs, scripts, and iframes. (EPUB)
 
-If the SHA-256 hash doesn't match after rebuilding from source, don’t be surprised, because the source code went through a disaster recovery after data loss.
+If the SHA-256 hash doesn't match after rebuilding from source, don’t be surprised, because the source code went through a disaster recovery after data loss. (Decompilation)
 
 But I guarantee the feature is 99.9% usable. (Although I haven't tried it)
 
