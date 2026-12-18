@@ -25,6 +25,10 @@ python tools/prepare-runtime.py --offline
 
 Run `connectedDebugAndroidTest` with a compatible device.
 
+## Comparing release builds
+
+Build from a clean checkout of the same commit with the same toolchain, locked dependencies and signing key. The APK records its Git revision. A source archive without Git history lacks that revision. The APK omits the optional randomized Play SDK dependency metadata. Use `Get-FileHash -Algorithm SHA256` on both signed outputs to compare the full files.
+
 ## Release signing
 
 Release APKs are unsigned by default. Set the following environment variables to enable v2/v3 signing during `assembleRelease`. Keep credentials outside the repository.

@@ -15,6 +15,11 @@ android {
     compileSdk 36
     buildToolsVersion '36.0.0'
 
+    // Keep signed APKs reproducible. The optional Play SDK metadata is randomized.
+    dependenciesInfo {
+        includeInApk = false
+    }
+
     defaultConfig {
         applicationId 'com.opedread'
         minSdk 26
