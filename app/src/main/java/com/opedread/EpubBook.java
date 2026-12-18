@@ -13,6 +13,7 @@ import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.zip.ZipEntry;
@@ -39,10 +41,18 @@ final class EpubBook {
     private static final int MAX_ARCHIVE_ENTRIES = 50_000;
 
     private final ZipFile zip;
+    private final Illustration.Probe probe;
+    private final Map<String, Illustration.Size> sizes = new HashMap<>();
+    private final NavigableMap<Integer, Illustration> illustrations = new TreeMap<>();
+    private int remainingImageBytes = 384 * 1024 * 1024;
+    private final Map<String, Link> wrappers = new HashMap<>();
+    private int remainingWrapperBytes = 8 * 1024 * 1024;
+    private int placements;
     private int remainingBytes = 64 * 1024 * 1024;
 
-    private EpubBook(ZipFile zip) {
+    private EpubBook(ZipFile zip, Illustration.Probe probe) {
         this.zip = zip;
+        this.probe = probe;
     }
 
     static boolean supported(String filename, String mimeType) {
@@ -63,11 +73,15 @@ final class EpubBook {
     }
 
     static TextTools.Decoded read(File archive, String filename) throws IOException {
+        return read(archive, filename, IllustrationLoader::measure);
+    }
+
+    static TextTools.Decoded read(File archive, String filename, Illustration.Probe probe) throws IOException {
         try (ZipFile zip = new ZipFile(archive)) {
             if (zip.size() > MAX_ARCHIVE_ENTRIES) {
                 throw new IOException("EPUB contents exceed the supported size");
             }
-            return new EpubBook(zip).read(filename);
+            return new EpubBook(zip, probe).read(filename);
         }
     }
 
@@ -92,37 +106,58 @@ final class EpubBook {
             }
         }
         Element spine = required(packageDocument, "spine");
-        List<String> primary = new ArrayList<>();
-        List<String> supplementary = new ArrayList<>();
+        List<SpineItem> primary = new ArrayList<>();
+        List<SpineItem> supplementary = new ArrayList<>();
         for (Element itemRef : spine.children()) {
             if (!"itemref".equals(localName(itemRef))) {
                 continue;
             }
-            Link section = readableItem(packagePath, manifest, itemRef.attr("idref"));
+            SpineItem section = readableItem(packagePath, manifest, itemRef.attr("idref"));
             if (section != null) {
-                List<String> readingOrder = "no".equalsIgnoreCase(itemRef.attr("linear"))
+                List<SpineItem> readingOrder = "no".equalsIgnoreCase(itemRef.attr("linear"))
                         ? supplementary : primary;
-                readingOrder.add(section.path);
+                readingOrder.add(section);
             }
         }
 
         Map<String, List<TocLink>> toc = tableOfContents(packagePath, manifest, spine, protectedFiles);
         StringBuilder bookText = new StringBuilder();
         List<TextTools.Chapter> chapters = new ArrayList<>();
-        for (String path : primary.isEmpty() ? supplementary : primary) {
-            if (protectedFiles.contains(path)) {
-                throw new IOException("The EPUB contains encrypted reading sections");
-            }
-            Document document = parse(path, false);
+        for (SpineItem section : primary.isEmpty() ? supplementary : primary) {
+            String path = section.target.path;
             List<TocLink> links = toc.getOrDefault(path, Collections.emptyList());
-            Passage passage = new Passage();
-            NodeTraversor.traverse(passage, document.body());
-            appendSection(bookText, chapters, passage, links, document.title(), title);
+            Passage passage = new Passage(path, protectedFiles);
+            String documentTitle = "";
+            if (section.raster) {
+                // Some picture books put individual plates directly in the spine.
+                Illustration plate = picture(section.target, "", protectedFiles);
+                if (plate == null) {
+                    continue;
+                }
+                passage.pictures.put(0, plate);
+                passage.text.append('\uFFFC');
+            } else {
+                if (protectedFiles.contains(path)) {
+                    throw new IOException("The EPUB contains encrypted reading sections");
+                }
+                Document document = parse(path, false);
+                NodeTraversor.traverse(passage, document.body());
+                documentTitle = document.title();
+            }
+            appendSection(bookText, chapters, passage, links, documentTitle, title);
         }
         if (chapters.isEmpty()) {
             throw new IOException("The EPUB has no readable text");
         }
-        return new TextTools.Decoded(bookText.toString(), FORMAT, title.isEmpty() ? null : title, chapters);
+        // Narration uses the same UTF-16 offsets as the page. An illustration is
+        // silent whitespace until the paginator attaches its replacement span.
+        for (Map.Entry<Integer, Illustration> entry : illustrations.entrySet()) {
+            if (entry.getValue().placement != Illustration.Placement.INITIAL) {
+                bookText.setCharAt(entry.getKey(), ' ');
+            }
+        }
+        return new TextTools.Decoded(bookText.toString(), FORMAT, title.isEmpty() ? null : title,
+                chapters, illustrations);
     }
 
     private String packagePath() throws IOException {
@@ -203,7 +238,17 @@ final class EpubBook {
         return source != null && zip.getEntry(source.path) != null && !protectedFiles.contains(source.path);
     }
 
-    private static Link readableItem(String packagePath, Map<String, Element> manifest, String id) {
+    private static final class SpineItem {
+        final Link target;
+        final boolean raster;
+
+        SpineItem(Link target, boolean raster) {
+            this.target = target;
+            this.raster = raster;
+        }
+    }
+
+    private static SpineItem readableItem(String packagePath, Map<String, Element> manifest, String id) {
         Set<String> seen = new HashSet<>();
         while (seen.add(id)) {
             Element item = manifest.get(id);
@@ -211,11 +256,14 @@ final class EpubBook {
                 break;
             }
             String type = item.attr("media-type");
-            if (("application/xhtml+xml".equals(type) || "text/html".equals(type))
+            boolean raster = "image/jpeg".equals(type) || "image/png".equals(type)
+                    || "image/webp".equals(type) || "image/gif".equals(type);
+            if (("application/xhtml+xml".equals(type) || "text/html".equals(type)
+                    || "image/svg+xml".equals(type) || raster)
                     && !hasToken(item.attr("properties"), "nav")) {
                 Link source = link(packagePath, item.attr("href"));
                 if (source != null) {
-                    return source;
+                    return new SpineItem(source, raster);
                 }
             }
             id = item.attr("fallback");
@@ -230,7 +278,7 @@ final class EpubBook {
         }
     }
 
-    private static void appendSection(StringBuilder bookText, List<TextTools.Chapter> chapters, Passage passage,
+    private void appendSection(StringBuilder bookText, List<TextTools.Chapter> chapters, Passage passage,
                                       List<TocLink> links, String documentTitle, String bookTitle) throws IOException {
         String section = passage.text.toString();
         if (section.isEmpty()) {
@@ -244,6 +292,9 @@ final class EpubBook {
         }
         int start = bookText.length();
         bookText.append(section);
+        for (Map.Entry<Integer, Illustration> entry : passage.pictures.entrySet()) {
+            illustrations.put(start + entry.getKey(), entry.getValue());
+        }
 
         Map<Integer, String> positions = new TreeMap<>();
         for (TocLink link : links) {
@@ -372,7 +423,93 @@ final class EpubBook {
         }
     }
 
-    private static final class Passage implements NodeVisitor {
+    // Only archive-relative references are accepted. Probe each distinct asset
+    // once, including failures, so a damaged picture cannot block its chapter.
+    private Illustration picture(Link target, String alt, Set<String> encrypted) {
+        if (placements >= Illustration.MAX_PLACEMENTS || target == null
+                || target.path.length() > Illustration.MAX_PATH || !available(target, encrypted)) {
+            return null;
+        }
+        if (target.path.toLowerCase(Locale.ROOT).endsWith(".svg")) {
+            target = wrappedImage(target.path);
+        }
+        if (target == null || target.path.length() > Illustration.MAX_PATH || !available(target, encrypted)) {
+            return null;
+        }
+        String path = target.path;
+        if (!sizes.containsKey(path)) {
+            ZipEntry entry = zip.getEntry(path);
+            long bytes = entry.getSize();
+            if (bytes <= 0 || bytes > Illustration.MAX_ENTRY_BYTES || bytes > remainingImageBytes
+                    || sizes.size() >= Illustration.MAX_PLACEMENTS) {
+                return null;
+            }
+            remainingImageBytes -= (int) bytes;
+            Illustration.Size size = null;
+            try (InputStream source = zip.getInputStream(entry)) {
+                size = probe.measure(source);
+            } catch (IOException | RuntimeException ignored) {
+                // Render alternative text if a platform codec rejects this image.
+            }
+            sizes.put(path, size);
+        }
+        Illustration.Size size = sizes.get(path);
+        if (size == null || !size.supported()) {
+            return null;
+        }
+        placements++;
+        return new Illustration(path, cleanTitle(alt), size, Illustration.Placement.BLOCK, 0);
+    }
+
+    private static String imageHref(Element element) {
+        return element.hasAttr("href") ? element.attr("href") : element.attr("xlink:href");
+    }
+
+    // Resolve a single local bitmap in an SVG cover, without running an SVG
+    // engine, following nested wrappers or consuming the chapter byte budget.
+    private Link wrappedImage(String path) {
+        if (wrappers.containsKey(path)) {
+            return wrappers.get(path);
+        }
+        ZipEntry entry = zip.getEntry(path);
+        long size = entry.getSize();
+        if (size <= 0 || size > 512 * 1024 || size > remainingWrapperBytes
+                || wrappers.size() >= Illustration.MAX_PLACEMENTS) {
+            return null;
+        }
+        remainingWrapperBytes -= (int) size;
+        wrappers.put(path, null);
+        try {
+            byte[] bytes = BookStore.read(zip.getInputStream(entry), (int) size);
+            Document wrapper = Jsoup.parse(new ByteArrayInputStream(bytes), null, "", Parser.xmlParser());
+            Element svg = required(wrapper, "svg");
+            for (Element element : svg.getAllElements()) {
+                if ("image".equals(localName(element)) && !element.hasAttr("hidden")
+                        && !"true".equalsIgnoreCase(element.attr("aria-hidden"))) {
+                    Link image = link(path, imageHref(element));
+                    wrappers.put(path, image);
+                    return image;
+                }
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // A malformed cover is optional.
+        }
+        return null;
+    }
+
+    private final class Passage implements NodeVisitor {
+        private final String path;
+        private final Set<String> encrypted;
+        private final NavigableMap<Integer, Illustration> pictures = new TreeMap<>();
+        private int captionOffset = -1;
+        private boolean afterPicture;
+        private Element continuation;
+
+        Passage(String path, Set<String> encrypted) {
+            this.path = path;
+            this.encrypted = encrypted;
+        }
+
         final StringBuilder text = new StringBuilder();
         final Map<String, Integer> anchors = new HashMap<>();
         String heading = "";
@@ -393,12 +530,19 @@ final class EpubBook {
                 return;
             }
             Element element = (Element) node;
-            String tag = element.normalName();
+            String tag = localName(element);
             if (skip(element, tag)) {
                 hiddenDepth = depth;
                 return;
             }
             addBreak(element, tag);
+            if (element == continuation) {
+                // A floating initial and the rest of the word sometimes live
+                // in adjacent blocks. Preserve only spaces inside the second.
+                pendingBreaks = 0;
+                pendingSpace = false;
+                continuation = null;
+            }
             String id = element.id();
             if (id.isEmpty() && "a".equals(tag)) {
                 id = element.attr("name");
@@ -411,8 +555,80 @@ final class EpubBook {
                 heading = cleanTitle(element.text());
             }
             if ("img".equals(tag)) {
-                append(element.attr("alt"));
+                addPicture(element, element.attr("src"), element.attr("alt"));
+            } else if ("object".equals(tag) && element.attr("type").startsWith("image/")) {
+                Illustration object = resolve(element.attr("data"), element.attr("aria-label"));
+                if (object != null) {
+                    place(element, object);
+                    hiddenDepth = depth;
+                }
+            } else if ("svg".equals(tag)) {
+                // Many EPUB covers put the bitmap inside an SVG viewport.
+                // Ignore scripts, styles and external documents in the wrapper.
+                String label = element.attr("aria-label");
+                Element title = child(element, "title");
+                if (label.isEmpty() && title != null) {
+                    label = title.text();
+                }
+                for (Element image : element.getAllElements()) {
+                    if ("image".equals(localName(image)) && !skip(image, "image")) {
+                        addPicture(image, imageHref(image), label);
+                    }
+                }
+                hiddenDepth = depth;
+            } else if (isCaption(element, tag) && afterPicture) {
+                captionOffset = text.length() - 1;
             }
+        }
+
+        private Illustration resolve(String reference, String alternative) {
+            return reference.length() > 4096 ? null : picture(link(path, reference), alternative, encrypted);
+        }
+
+        private void addPicture(Element element, String reference, String alternative) {
+            Illustration picture = resolve(reference, alternative);
+            if (picture == null) {
+                append(alternative);
+            } else {
+                place(element, picture);
+            }
+        }
+
+        private void place(Element element, Illustration picture) {
+            Element wrapper = element.parent();
+            Element next = wrapper == null ? null : wrapper.nextElementSibling();
+            boolean floating = wrapper != null && wrapper.hasClass("figleft") && next != null
+                    && next.hasClass("unindent");
+            if ((floating || element.hasClass("dropcap") || element.hasClass("drop-cap"))
+                    && picture.alt.matches("[\"'‘“]?\\p{L}")) {
+                append(picture.alt);
+                pictures.put(text.length() - picture.alt.length(), new Illustration(picture.path,
+                        picture.alt, picture.size, Illustration.Placement.INITIAL, 0));
+                if (floating) {
+                    continuation = next;
+                }
+                return;
+            }
+            boolean inline = picture.size.height <= 80 && picture.size.width <= 128
+                    && (hasText(element.previousSibling()) || hasText(element.nextSibling()));
+            if (!inline) {
+                pendingBreaks = 1;
+            }
+            append("\uFFFC");
+            pictures.put(text.length() - 1, inline
+                    ? new Illustration(picture.path, picture.alt, picture.size, Illustration.Placement.INLINE, 0) : picture);
+            if (!inline) {
+                afterPicture = true;
+                pendingBreaks = 1;
+            }
+        }
+
+        private boolean isCaption(Element element, String tag) {
+            return "figcaption".equals(tag) || element.hasClass("caption");
+        }
+
+        private boolean hasText(Node sibling) {
+            return sibling instanceof TextNode && !((TextNode) sibling).isBlank();
         }
 
         @Override
@@ -425,15 +641,25 @@ final class EpubBook {
             }
             if (node instanceof Element) {
                 Element element = (Element) node;
-                addBreak(element, element.normalName());
+                String tag = localName(element);
+                if (isCaption(element, tag) && captionOffset >= 0) {
+                    Illustration previous = pictures.get(captionOffset);
+                    int length = text.length() - captionOffset - 2;
+                    if (previous != null && length > 0 && length <= 320 && pictures.lastKey() == captionOffset) {
+                        pictures.put(captionOffset, new Illustration(previous.path, previous.alt,
+                                previous.size, Illustration.Placement.BLOCK, length));
+                    }
+                    captionOffset = -1;
+                }
+                addBreak(element, tag);
             }
         }
 
-        private static boolean skip(Element element, String tag) {
+        private boolean skip(Element element, String tag) {
             return element.hasAttr("hidden") || "true".equalsIgnoreCase(element.attr("aria-hidden"))
                     || "script".equals(tag) || "style".equals(tag) || "template".equals(tag)
                     || "rt".equals(tag) || "rp".equals(tag) || "nav".equals(tag)
-                    || "iframe".equals(tag) || "svg".equals(tag);
+                    || "iframe".equals(tag) || "foreignobject".equals(tag);
         }
 
         private void addBreak(Element element, String tag) {
@@ -452,6 +678,10 @@ final class EpubBook {
                 if (Character.isWhitespace(character) || Character.isSpaceChar(character)) {
                     pendingSpace = true;
                     continue;
+                }
+                if (afterPicture) {
+                    pendingBreaks = 1;
+                    afterPicture = false;
                 }
                 if (text.length() > 0) {
                     for (int line = 0; line < pendingBreaks; line++) {

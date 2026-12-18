@@ -6,7 +6,9 @@ OpedRead is a local-first Android reader for TXT and DRM-free EPUB 2/3 books. Im
 
 If the TTS model is not downloaded during the first reading, the speech system will default to using the system voice model. To download it, first click the button next to 'Read Aloud' or 'Resume Reading', find 'Offline voice packs' in the pop-up menu and click it, then select the model you want to download from the pop-up menu.
 
-The reader will convert XHTML into plain text, keeping only the alt text for images, and skipping things like SVGs, scripts, and iframes. (EPUB)
+EPUB illustrations appear in the reading column with their captions. Tap a picture to open it, pinch or double-tap to zoom, and drag to pan. Close the preview to return to the same page. Books imported with 0.0.1 are indexed when reopened if the original EPUB is still in the library.
+
+OpedRead displays local JPEG, PNG, WebP and GIF images (first frame), including bitmaps referenced by SVG covers. It reflows the text and does not reproduce fixed layouts or arbitrary vector graphics. Remote images are never fetched. Missing pictures use their alternative text when available.
 
 If the SHA-256 hash doesn't match after rebuilding from source, don’t be surprised, because the source code went through a disaster recovery after data loss. (Decompilation)
 
@@ -18,7 +20,7 @@ I also want to thank AI for joining in.
 - System speech, downloadable offline voices and optional self-hosted VoiceStudio.
 - Sleep timer and chapter navigation.
 
-**Version:** 0.0.1 (build 1) · **Android:** 8.0+ (ARM64) · **Package:** `com.opedread`
+**Version:** 0.0.2 (build 2) · **Android:** 8.0+ (ARM64) · **Package:** `com.opedread`
 
 ## Building
 
@@ -43,7 +45,9 @@ OpedRead 是一款 Android 本地阅读器，支持 TXT 和无 DRM 的 EPUB 2/3�
 
 若首次阅读未下载TTS模型，阅读时语音系统会默认调用系统语音模型，若要下载先点击「朗读」或「继续朗读」右边的按钮，在弹出的菜单里找到「端侧语音包」并点击，在弹出的菜单里选择要下载的模型即可。
 
-阅读器会把 XHTML 转成纯文本，图片只保留 alt 文本，SVG、脚本、iframe 等会被跳过。（EPUG）
+EPUB 插图随正文排版，图注居中。轻点插图可查看大图，双指或双击缩放，拖动查看细节，关闭后回到原页。书架中仍保留原书的旧版 EPUB 会在首次打开时自动建立图片索引。
+
+支持书内的 JPEG、PNG、WebP 和 GIF 首帧，也支持通过 SVG 封面引用的位图。正文会按屏幕和字号重新排版，暂不还原固定版式或完整矢量图形。应用不会下载书中的远程图片，缺图时会尽量保留替代文字。
 
 如果你发现源码重建后无法复原出一样的 SHA-256，请不要惊讶，因为源码经历过一次数据丢失的灾后重建。(反编译）
 
@@ -51,7 +55,7 @@ OpedRead 是一款 Android 本地阅读器，支持 TXT 和无 DRM 的 EPUB 2/3�
 
 我同样要感谢AI的加入。
 
-**版本：** 0.0.1（Build 1） · **系统：** Android 8.0 及以上（ARM64） · **应用 ID：** `com.opedread`
+**版本：** 0.0.2（Build 2） · **系统：** Android 8.0 及以上（ARM64） · **应用 ID：** `com.opedread`
 
 构建需要 JDK 17、Python 3.10 或更新版本、Android SDK 36 和 Build Tools 36.0.0。运行库准备及签名说明见[构建指南](BUILD.md)。调试包 ID 为 `com.opedread.debug`。
 

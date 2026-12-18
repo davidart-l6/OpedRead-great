@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.NavigableMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeSet;
@@ -38,6 +39,7 @@ final class TextTools {
 
     static final class Decoded {
         final List<Chapter> chapters;
+        final NavigableMap<Integer, Illustration> illustrations;
         final String charset;
         final String text;
         final String title;
@@ -47,6 +49,12 @@ final class TextTools {
         }
 
         Decoded(String text, String charset, String title, List<Chapter> list) {
+            this(text, charset, title, list, Collections.emptyNavigableMap());
+        }
+
+        Decoded(String text, String charset, String title, List<Chapter> list,
+                NavigableMap<Integer, Illustration> illustrations) {
+            this.illustrations = illustrations;
             this.text = text;
             this.charset = charset;
             this.title = title;

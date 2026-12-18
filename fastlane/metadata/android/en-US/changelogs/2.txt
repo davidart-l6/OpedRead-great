@@ -1,0 +1,1 @@
+EPUB illustrations now appear alongside the text. Tap to open, pinch or double-tap to zoom, and drag to pan. Reopen an existing EPUB to load its pictures from the saved book.

@@ -18,7 +18,9 @@ import java.security.DigestOutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.NavigableMap;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -32,6 +34,7 @@ final class BookStore extends SQLiteOpenHelper {
     private final Context context;
     private final File folder;
     private static final int MAX_IMPORT_BYTES = 48 * 1024 * 1024;
+    private static final int MAX_EPUB_BYTES = 192 * 1024 * 1024;
     static final ExecutorService IO = Executors.newSingleThreadExecutor(task -> new Thread(task, "Library"));
     private static final String[] COLUMNS = {"id", "title", "hash", "text_file", "charset", "lang", "chapters", "length", "position", "opened", "sample"};
 
@@ -170,7 +173,7 @@ final class BookStore extends SQLiteOpenHelper {
             MessageDigest digest = sha256();
             try (FileOutputStream file = new FileOutputStream(staged);
                  DigestOutputStream output = new DigestOutputStream(file, digest)) {
-                copyWithinLimit(source, output, MAX_IMPORT_BYTES);
+                copyWithinLimit(source, output, MAX_EPUB_BYTES);
                 file.getFD().sync();
             }
             String hash = hex(digest.digest());
@@ -207,6 +210,9 @@ final class BookStore extends SQLiteOpenHelper {
         try {
             saveOriginal.write(original);
             write(text, decoded.text.getBytes(StandardCharsets.UTF_8));
+            if (EpubBook.isFormat(decoded.charset)) {
+                Illustration.save(text, decoded.illustrations);
+            }
             ContentValues values = values(decoded, text.getName());
             values.put("hash", hash);
             values.put("title", decoded.title == null ? title(filename) : decoded.title);
@@ -218,6 +224,7 @@ final class BookStore extends SQLiteOpenHelper {
         } finally {
             if (!inserted) {
                 original.delete();
+                Illustration.indexFile(text).delete();
                 text.delete();
             }
         }
@@ -292,6 +299,113 @@ final class BookStore extends SQLiteOpenHelper {
         return new String(read(new FileInputStream(new File(this.folder, book.textFile)), 150994944), StandardCharsets.UTF_8);
     }
 
+    static final class Reading {
+        final Book book;
+        final String text;
+        final File original;
+        final NavigableMap<Integer, Illustration> pictures;
+
+        Reading(Book book, String text, File original, NavigableMap<Integer, Illustration> pictures) {
+            this.book = book;
+            this.text = text;
+            this.original = original;
+            this.pictures = pictures;
+        }
+    }
+
+    /** Library thread only. The shelf never opens archives or reads image indexes. */
+    synchronized Reading open(long id) throws IOException {
+        Book book = book(id);
+        if (book == null) {
+            return null;
+        }
+        String text = text(book);
+        File original = new File(folder, book.hash + ".original");
+        if (EpubBook.isFormat(book.charset) && original.isFile()) {
+            File stored = new File(folder, book.textFile);
+            try {
+                return new Reading(book, text, original, Illustration.load(stored, text));
+            } catch (IOException missingOrStaleIndex) {
+                // Old imports still have their original EPUB. Upgrade only when
+                // opened and keep the previous text usable if anything fails.
+                try {
+                    return rebuildEpub(book, stored, original, text);
+                } catch (IOException | RuntimeException cannotRefresh) {
+                    android.util.Log.w("OpedRead", "Using saved EPUB text: "
+                            + cannotRefresh.getClass().getSimpleName());
+                }
+            }
+        }
+        return new Reading(book, text, original, Collections.emptyNavigableMap());
+    }
+
+    private Reading rebuildEpub(Book book, File stored, File original, String oldText) throws IOException {
+        TextTools.Decoded decoded = EpubBook.read(original, book.title);
+        if (decoded.text.equals(oldText)) {
+            Illustration.save(stored, decoded.illustrations);
+            return new Reading(book, oldText, original, decoded.illustrations);
+        }
+
+        File fresh = new File(folder, book.hash + "-" + UUID.randomUUID() + ".utf8");
+        boolean committed = false;
+        try {
+            write(fresh, decoded.text.getBytes(StandardCharsets.UTF_8));
+            Illustration.save(fresh, decoded.illustrations);
+            ContentValues values = values(decoded, fresh.getName());
+            values.put("position", remapPosition(oldText, decoded.text, book.position));
+            values.remove("lang");
+            if (getWritableDatabase().update("novels", values, "id = ? AND text_file = ?",
+                    new String[]{Long.toString(book.id), book.textFile}) != 1) {
+                throw new IOException("The book was changed");
+            }
+            committed = true;
+            Illustration.indexFile(stored).delete();
+            stored.delete();
+            return new Reading(book(book.id), decoded.text, original, decoded.illustrations);
+        } finally {
+            if (!committed) {
+                Illustration.indexFile(fresh).delete();
+                fresh.delete();
+            }
+        }
+    }
+
+    // Match the actual sentence around the bookmark. A repeated sentence
+    // resolves to the occurrence closest to the old proportional position.
+    static int remapPosition(String before, String after, int position) {
+        if (position <= 0 || before.isEmpty()) {
+            return 0;
+        }
+        if (position >= before.length()) {
+            return after.length();
+        }
+        int expected = (int) ((long) position * after.length() / before.length());
+        for (int radius : new int[]{48, 18, 7}) {
+            for (boolean forward : new boolean[]{true, false}) {
+                int start = forward ? position : Math.max(0, position - radius);
+                int end = forward ? Math.min(before.length(), position + radius) : position;
+                String sample = before.substring(start, end);
+                if (sample.trim().length() < 4) {
+                    continue;
+                }
+                int closest = -1;
+                for (int match = after.indexOf(sample); match >= 0; match = after.indexOf(sample, match + 1)) {
+                    int candidate = match + position - start;
+                    if (closest < 0 || Math.abs(candidate - expected) < Math.abs(closest - expected)) {
+                        closest = candidate;
+                    }
+                    if (candidate >= expected) {
+                        break;
+                    }
+                }
+                if (closest >= 0) {
+                    return closest;
+                }
+            }
+        }
+        return expected;
+    }
+
     void savePosition(Book book, int i) {
         ContentValues contentValues = new ContentValues();
         contentValues.put("position", Integer.valueOf(Math.max(0, Math.min(i, book.length))));
@@ -300,9 +414,15 @@ final class BookStore extends SQLiteOpenHelper {
     }
 
     synchronized void remove(Book book) {
+        Book current = book(book.id);
+        if (current == null || !current.hash.equals(book.hash)) {
+            return;
+        }
         getWritableDatabase().delete("novels", "id = ?", new String[]{Long.toString(book.id)});
-        new File(this.folder, book.hash + ".original").delete();
-        new File(this.folder, book.textFile).delete();
+        new File(folder, current.hash + ".original").delete();
+        File stored = new File(folder, current.textFile);
+        Illustration.indexFile(stored).delete();
+        stored.delete();
     }
 
     private static String title(String filename) {

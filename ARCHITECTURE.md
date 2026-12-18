@@ -5,7 +5,8 @@
 | Import | `MainActivity` opens the system file or directory picker. `BookStore` validates, deduplicates and stores files on a serial I/O queue. |
 | Library and progress | SQLite `library.db` stores books, chapters, offsets, sorting and character sets. Text and original inputs are stored by hash. |
 | TXT | `TextTools` detects BOMs, character sets and languages, and supports manual decoding. `TextTools.ChapterModel` identifies chapters. |
-| EPUB | `EpubBook` enforces archive resource limits, reads OPF and spine data, parses NCX/NAV and produces text and chapter offsets. |
+| EPUB | `EpubBook` enforces archive resource limits, reads OPF and spine data, parses NCX/NAV and records placements for local images. Each book uses one set of UTF-16 offsets for the display, progress and narration. |
+| Illustrations | `Illustration` stores a small per-text index. `IllustrationSpan` reserves space during pagination. `IllustrationLoader` decodes sampled bitmaps from the original EPUB on a worker with a bounded cache. `IllustrationPreview` handles zoom and pan. |
 | Reader | `Reader` handles navigation and narration highlighting. `ReadingPage.Paginator` lays out pages. `Panels` manages appearance and narration settings. |
 | Narration | `SpeechService` manages the foreground media session, audio focus and sleep timer. `NarrationText` segments text; `LocalPlayback` queues PCM audio. |
 | Offline engines | `LocalVoice` manages Kokoro and Supertonic sessions. `VoiceVoxClient` communicates with separate standard and compatibility VOICEVOX service processes. |

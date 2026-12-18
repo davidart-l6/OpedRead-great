@@ -1,5 +1,6 @@
 package com.opedread;
 
+import android.app.Dialog;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -9,11 +10,13 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.BackgroundColorSpan;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -23,6 +26,10 @@ import java.util.Objects;
 
 final class Reader {
     private final MainActivity activity;
+    private final BookStore.Reading reading;
+    private final IllustrationLoader illustrations;
+    private IllustrationSpan[] visiblePictures = new IllustrationSpan[0];
+    private Dialog preview;
     private final Ui.Icon audioIcon;
     private final TextView audioLabel;
     final BookStore.Book book;
@@ -67,13 +74,15 @@ final class Reader {
         return this.text;
     }
 
-    Reader(MainActivity mainActivity, BookStore.Book book, String bookText, int initialOffset) {
+    Reader(MainActivity mainActivity, BookStore.Reading reading, int initialOffset) {
         this.activity = mainActivity;
+        this.reading = reading;
+        this.illustrations = reading.pictures.isEmpty() ? null : new IllustrationLoader(reading.original);
         Ui ui = mainActivity.ui;
         this.ui = ui;
         this.preferences = mainActivity.preferences;
-        this.book = book;
-        this.text = bookText;
+        this.book = reading.book;
+        this.text = reading.text;
         this.position = initialOffset;
         FrameLayout frameLayout = new FrameLayout(mainActivity);
         this.view = frameLayout;
@@ -112,6 +121,9 @@ final class Reader {
         ui.padding(frameLayout2, 28.0f, 17.0f, 28.0f, 1.0f);
         TextView readingText = ui.text("", 20.0f, ui.paint.ink, false);
         this.prose = readingText;
+        if (illustrations != null) {
+            prose.setAccessibilityDelegate(new PictureActions());
+        }
         readingText.setGravity(8388659);
         readingText.setTextIsSelectable(false);
         readingText.setIncludeFontPadding(false);
@@ -294,7 +306,8 @@ final class Reader {
         if (this.closed || this.pageWidth <= 0 || this.pageHeight <= 0) {
             return;
         }
-        this.pages = new ReadingPage.Paginator(this.book, this.text, this.prose.getPaint(), this.pageWidth, this.pageHeight - this.ui.d(3.0f), this.lineGap, this.rightToLeft);
+        this.pages = new ReadingPage.Paginator(reading, prose.getPaint(), pageWidth,
+                pageHeight - ui.d(3.0f), lineGap, rightToLeft);
         show(this.position, 0);
     }
 
@@ -336,6 +349,14 @@ final class Reader {
                 turn(pageDirection, true);
             } else {
                 resetDrag();
+                if (Math.abs(x2) <= ui.d(10) && Math.abs(y2) <= ui.d(10)) {
+                    for (IllustrationSpan span : visiblePictures) {
+                        if (span.contains(startX - prose.getTotalPaddingLeft(), startY - prose.getTotalPaddingTop())) {
+                            showPicture(span);
+                            break;
+                        }
+                    }
+                }
             }
             return true;
         }
@@ -343,6 +364,61 @@ final class Reader {
             resetDrag();
         }
         return true;
+    }
+
+    private void showPicture(IllustrationSpan span) {
+        if (closed || illustrations == null || activity.isFinishing() || activity.isDestroyed()
+                || (preview != null && preview.isShowing())) {
+            return;
+        }
+        preview = IllustrationPreview.show(activity, span, illustrations);
+        preview.setOnDismissListener(dialog -> {
+            if (preview == dialog) {
+                preview = null;
+            }
+        });
+    }
+
+    private void displayPictures() {
+        if (illustrations == null) {
+            return;
+        }
+        visiblePictures = page.illustrations();
+        illustrations.show(visiblePictures, prose, pageColor, ink);
+        if (visiblePictures.length == 0) {
+            prose.setContentDescription(null);
+            return;
+        }
+        Spanned content = (Spanned) page.content;
+        StringBuilder description = new StringBuilder(content.toString());
+        for (int i = visiblePictures.length - 1; i >= 0; i--) {
+            IllustrationSpan span = visiblePictures[i];
+            description.replace(content.getSpanStart(span), content.getSpanEnd(span), span.label());
+        }
+        prose.setContentDescription(description);
+    }
+
+    private final class PictureActions extends View.AccessibilityDelegate {
+        private static final int OPEN_IMAGE = 0x02020000;
+
+        @Override
+        public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(host, info);
+            for (int i = 0; i < visiblePictures.length; i++) {
+                String label = AppLanguage.text("查看插图") + " · " + visiblePictures[i].label();
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(OPEN_IMAGE + i, label));
+            }
+        }
+
+        @Override
+        public boolean performAccessibilityAction(View host, int action, android.os.Bundle args) {
+            int index = action - OPEN_IMAGE;
+            if (index >= 0 && index < visiblePictures.length) {
+                showPicture(visiblePictures[index]);
+                return true;
+            }
+            return super.performAccessibilityAction(host, action, args);
+        }
     }
 
     private void resetDrag() {
@@ -405,6 +481,7 @@ final class Reader {
         this.page = readingPagePage;
         this.position = readingPagePage.start;
         paintPage();
+        displayPictures();
         this.prose.animate().cancel();
         if (animationDirection != 0 && Ui.motion()) {
             this.prose.setTranslationX(this.ui.d(21.0f) * animationDirection * (this.rightToLeft ? -1 : 1));
@@ -597,6 +674,12 @@ final class Reader {
 
     void close() {
         this.closed = true;
+        if (preview != null) {
+            preview.dismiss();
+        }
+        if (illustrations != null) {
+            illustrations.close();
+        }
         this.main.removeCallbacksAndMessages(null);
         this.prose.animate().cancel();
     }

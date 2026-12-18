@@ -387,10 +387,9 @@ public final class MainActivity extends Activity {
 
     private void loadBookOnDisk(long bookId, int requestToken, int requestedPosition) {
         try {
-            BookStore.Book book = store.book(bookId);
-            if (book != null) {
-                String bookText = store.text(book);
-                runOnUiThread(() -> showLoadedBook(requestToken, book, bookText, requestedPosition));
+            BookStore.Reading reading = store.open(bookId);
+            if (reading != null) {
+                runOnUiThread(() -> showLoadedBook(requestToken, reading, requestedPosition));
                 return;
             }
         } catch (Exception failure) {
@@ -399,7 +398,8 @@ public final class MainActivity extends Activity {
         runOnUiThread(() -> reportBookOpenFailure(requestToken));
     }
 
-    private void showLoadedBook(int requestToken, BookStore.Book book, String bookText, int requestedPosition) {
+    private void showLoadedBook(int requestToken, BookStore.Reading reading, int requestedPosition) {
+        BookStore.Book book = reading.book;
         if (screenToken != requestToken || isFinishing() || isDestroyed()) {
             return;
         }
@@ -413,7 +413,7 @@ public final class MainActivity extends Activity {
         boolean playingThisBook = narration.book == book.id && narration.active();
         int savedOrRequestedPosition = requestedPosition < 0 ? book.position : requestedPosition;
         int openedPosition = playingThisBook ? narration.position : savedOrRequestedPosition;
-        reader = new Reader(this, book, bookText, openedPosition);
+        reader = new Reader(this, reading, openedPosition);
         root.removeAllViews();
         root.addView(reader.view, new FrameLayout.LayoutParams(-1, -1));
         readingWindow();
