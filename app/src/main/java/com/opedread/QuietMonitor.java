@@ -1,6 +1,10 @@
 package com.opedread;
 
+import android.Manifest;
 import android.content.Context;
+import android.content.pm.PackageManager;
+import android.media.AudioFormat;
+import android.media.MediaRecorder;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -17,6 +21,7 @@ import java.util.List;
 final class QuietMonitor {
     private volatile boolean active;
     private final AudioManager audio;
+    private final Context app;
     private volatile int generation;
     private final Runnable heard;
     private long lastPrompt;
@@ -26,7 +31,8 @@ final class QuietMonitor {
     private final Runnable unavailable;
 
     QuietMonitor(Context context, Runnable runnable, Runnable runnable2) {
-        this.audio = (AudioManager) context.getSystemService(AudioManager.class);
+        this.app = context.getApplicationContext();
+        this.audio = context.getSystemService(AudioManager.class);
         this.heard = runnable;
         this.unavailable = runnable2;
     }
@@ -61,12 +67,18 @@ final class QuietMonitor {
         AudioRecord recorder = null;
         AcousticEchoCanceler echoCanceler = null;
         try {
+            if (app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                main.post(() -> reportMicrophoneUnavailable(generation));
+                return;
+            }
             int rate = 16000;
-            int minBuffer = AudioRecord.getMinBufferSize(rate, 16, 2);
+            int minBuffer = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT);
             if (minBuffer <= 0) {
                 throw new IllegalStateException("Microphone buffer unavailable");
             }
-            recorder = new AudioRecord(6, rate, 16, 2, Math.max(minBuffer * 2, 6400));
+            recorder = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate,
+                    AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(minBuffer * 2, 6400));
             if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
                 throw new IllegalStateException("Microphone unavailable");
             }
@@ -156,12 +168,13 @@ final class QuietMonitor {
         List<AudioDeviceInfo> listAsList;
         if (Build.VERSION.SDK_INT >= 33) {
             try {
-                listAsList = this.audio.getAudioDevicesForAttributes(new AudioAttributes.Builder().setUsage(1).setContentType(1).build());
+                listAsList = this.audio.getAudioDevicesForAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
             } catch (RuntimeException unused) {
-                listAsList = Arrays.asList(this.audio.getDevices(2));
+                listAsList = Arrays.asList(this.audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS));
             }
         } else {
-            listAsList = Arrays.asList(this.audio.getDevices(2));
+            listAsList = Arrays.asList(this.audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS));
         }
         Iterator<AudioDeviceInfo> listAsListIterator = listAsList.iterator();
         while (listAsListIterator.hasNext()) {

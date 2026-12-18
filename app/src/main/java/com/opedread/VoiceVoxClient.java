@@ -326,7 +326,7 @@ final class VoiceVoxClient {
                     continue;
                 } catch (ErrnoException e) {
                     if (e.errno != OsConstants.EINTR) {
-                        throw e.rethrowAsIOException();
+                        throw new IOException(e.getMessage(), e);
                     }
                 }
             }

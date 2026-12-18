@@ -91,9 +91,9 @@ final class Ui {
         textView.setTextSize(2, f);
         textView.setIncludeFontPadding(false);
         if (z) {
-            typefaceCreate = Typeface.create("sans-serif-medium", 0);
+            typefaceCreate = Typeface.create("sans-serif-medium", Typeface.NORMAL);
         } else {
-            typefaceCreate = Typeface.create("sans-serif", 0);
+            typefaceCreate = Typeface.create("sans-serif", Typeface.NORMAL);
         }
         textView.setTypeface(typefaceCreate);
         return textView;
@@ -116,14 +116,14 @@ final class Ui {
 
     LinearLayout column() {
         LinearLayout linearLayout = new LinearLayout(this.context);
-        linearLayout.setOrientation(1);
+        linearLayout.setOrientation(LinearLayout.VERTICAL);
         return linearLayout;
     }
 
     LinearLayout row() {
         LinearLayout linearLayout = new LinearLayout(this.context);
         linearLayout.setGravity(16);
-        linearLayout.setOrientation(0);
+        linearLayout.setOrientation(LinearLayout.HORIZONTAL);
         return linearLayout;
     }
 

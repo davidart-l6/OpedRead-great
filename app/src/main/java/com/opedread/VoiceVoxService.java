@@ -123,7 +123,7 @@ public class VoiceVoxService extends Service {
             if (e.errno == OsConstants.EINTR) {
                 return false;
             }
-            throw e.rethrowAsIOException();
+            throw new IOException(e.getMessage(), e);
         }
     }
 }

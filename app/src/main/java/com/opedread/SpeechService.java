@@ -984,7 +984,7 @@ public final class SpeechService extends Service {
         }
         if (this.foreground) {
             this.foreground = false;
-            stopForeground(2);
+            stopForeground(STOP_FOREGROUND_DETACH);
         }
         publish();
         notifyPlayback();
@@ -1096,6 +1096,9 @@ public final class SpeechService extends Service {
         this.foreground = true;
     }
 
+    // notification() always binds a MediaStyle to our active MediaSession.
+    // Media-session notifications are exempt from the Android 13 runtime prompt.
+    @android.annotation.SuppressLint("NotificationPermission")
     private void notifyPlayback() {
         if (this.foreground || this.book != null) {
             this.notices.notify(NOTIFICATION_ID, notification());

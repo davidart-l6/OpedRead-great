@@ -1,5 +1,6 @@
 package com.opedread;
 
+import android.graphics.text.LineBreaker;
 import android.os.Build;
 import android.text.Layout;
 import android.text.SpannableString;
@@ -24,6 +25,11 @@ final class ReadingPage {
         this.start = start;
         this.end = end;
         this.content = charSequence;
+    }
+
+    static int breakStrategy() {
+        return Build.VERSION.SDK_INT >= 29
+                ? LineBreaker.BREAK_STRATEGY_SIMPLE : Layout.BREAK_STRATEGY_SIMPLE;
     }
 
     IllustrationSpan[] illustrations() {
@@ -191,11 +197,17 @@ final class ReadingPage {
         }
 
         private StaticLayout layout(CharSequence charSequence) {
-            StaticLayout.Builder hyphenationFrequency = StaticLayout.Builder.obtain(charSequence, 0, charSequence.length(), this.paint, this.width).setIncludePad(false).setAlignment(Layout.Alignment.ALIGN_NORMAL).setTextDirection(this.rtl ? TextDirectionHeuristics.FIRSTSTRONG_RTL : TextDirectionHeuristics.FIRSTSTRONG_LTR).setLineSpacing(this.lineGap, 1.0f).setBreakStrategy(0).setHyphenationFrequency(0);
+            StaticLayout.Builder builder = StaticLayout.Builder.obtain(charSequence, 0, charSequence.length(), paint, width)
+                    .setIncludePad(false)
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                    .setTextDirection(rtl ? TextDirectionHeuristics.FIRSTSTRONG_RTL : TextDirectionHeuristics.FIRSTSTRONG_LTR)
+                    .setLineSpacing(lineGap, 1.0f)
+                    .setBreakStrategy(breakStrategy())
+                    .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
             if (Build.VERSION.SDK_INT >= 28) {
-                hyphenationFrequency.setUseLineSpacingFromFallbacks(true);
+                builder.setUseLineSpacingFromFallbacks(true);
             }
-            return hyphenationFrequency.build();
+            return builder.build();
         }
 
         private int displayEnd(int pageStart, int pageEnd) {

@@ -315,7 +315,8 @@ final class LocalPlayback {
             if (this.cancelled) {
                 throw new CancellationException();
             }
-            AudioTrack audioTrackBuild = new AudioTrack.Builder().setAudioAttributes(this.attributes).setAudioFormat(new AudioFormat.Builder().setSampleRate(sampleRate).setChannelMask(4).setEncoding(2).build()).setTransferMode(1).setBufferSizeInBytes(Math.max(minBufferSize, (sampleRate * 180) / 1000)).build();
+            AudioTrack audioTrackBuild = new AudioTrack.Builder().setAudioAttributes(this.attributes).setAudioFormat(new AudioFormat.Builder().setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()).setTransferMode(AudioTrack.MODE_STREAM).setBufferSizeInBytes(Math.max(minBufferSize, (sampleRate * 180) / 1000)).build();
             this.track = audioTrackBuild;
             if (audioTrackBuild.getState() != 1) {
                 throw new IOException("无法启动音频输出");
@@ -338,7 +339,7 @@ final class LocalPlayback {
             int framesPerWrite = clip.sampleRate / 12;
             boolean firstWrite = true;
             while (!this.cancelled && frameOffset < clip.pcm.length) {
-                int writtenSamples = audioTrack.write(clip.pcm, frameOffset, Math.min(framesPerWrite, clip.pcm.length - frameOffset), 0);
+                int writtenSamples = audioTrack.write(clip.pcm, frameOffset, Math.min(framesPerWrite, clip.pcm.length - frameOffset), AudioTrack.WRITE_BLOCKING);
                 if (writtenSamples < 0) {
                     throw new IOException("音频输出已中断（" + writtenSamples + "）");
                 }

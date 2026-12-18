@@ -12,7 +12,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.Objects;
-import kotlin.jvm.internal.IntCompanionObject;
 
 final class Sheet {
     final LinearLayout body;
@@ -29,7 +28,7 @@ final class Sheet {
         dialog.requestWindowFeature(1);
         LinearLayout linearLayoutColumn = ui.column();
         this.outer = linearLayoutColumn;
-        linearLayoutColumn.setLayoutDirection(0);
+        linearLayoutColumn.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         GradientDrawable gradientDrawableRound = ui.round(ui.paint.surface, 28.0f);
         float fD = ui.d(28.0f);
         gradientDrawableRound.setCornerRadii(new float[]{fD, fD, fD, fD, 0.0f, 0.0f, 0.0f, 0.0f});
@@ -125,10 +124,10 @@ final class Sheet {
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             int iRound = Math.round(this.context.getResources().getDisplayMetrics().heightPixels * 0.63f);
             int size = View.MeasureSpec.getSize(heightMeasureSpec);
-            if (View.MeasureSpec.getMode(heightMeasureSpec) != 0 && size > 0) {
+            if (View.MeasureSpec.getMode(heightMeasureSpec) != View.MeasureSpec.UNSPECIFIED && size > 0) {
                 iRound = Math.min(iRound, size);
             }
-            super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(iRound, IntCompanionObject.MIN_VALUE));
+            super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(iRound, View.MeasureSpec.AT_MOST));
         }
     }
 

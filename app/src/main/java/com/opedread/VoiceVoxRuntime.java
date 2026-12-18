@@ -79,7 +79,7 @@ final class VoiceVoxRuntime {
             output = null;
             return file;
         } catch (ErrnoException failure) {
-            throw failure.rethrowAsIOException();
+            throw new IOException(failure.getMessage(), failure);
         } finally {
             if (output != null) {
                 atomic.failWrite(output);

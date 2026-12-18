@@ -1,5 +1,6 @@
 package com.opedread;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -7,6 +8,7 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Insets;
 import android.graphics.Paint;
@@ -99,7 +101,7 @@ public final class MainActivity extends Activity {
         this.quiet = new QuietMonitor(this, () -> showAmbientNoisePrompt(), () -> disableUnavailableNoiseMonitoring());
         WindowRoot windowRoot = new WindowRoot(this);
         this.root = windowRoot;
-        windowRoot.setLayoutDirection(0);
+        windowRoot.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         this.root.addOnLayoutChangeListener(this.shelfWidth);
         setContentView(this.root);
         edgeToEdge();
@@ -204,11 +206,13 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController insetsController = getWindow().getInsetsController();
             if (insetsController != null) {
-                int systemUiFlags = light ? 8 : 0;
+                int systemUiFlags = light ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0;
                 if (light && this.buttonInsetBottom == 0 && this.buttonInsetLeft == 0 && this.buttonInsetRight == 0) {
-                    systemUiFlags |= 16;
+                    systemUiFlags |= WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
                 }
-                insetsController.setSystemBarsAppearance(systemUiFlags, 24);
+                insetsController.setSystemBarsAppearance(systemUiFlags,
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
             }
             this.root.invalidate();
             return;
@@ -231,6 +235,8 @@ public final class MainActivity extends Activity {
         }
     }
 
+    // Legacy fallback. Android 13+ uses registerPredictiveBack() above.
+    @android.annotation.SuppressLint("GestureBackNavigation")
     @Override
     public void onBackPressed() {
         back();
@@ -326,7 +332,8 @@ public final class MainActivity extends Activity {
     void updateMonitor() {
         SpeechService.State state = SpeechService.state();
         this.quiet.playback(state.status == SpeechService.Status.PLAYING);
-        if (this.inFront && this.reader != null && state.book == this.reader.book.id && state.active() && this.preferences.getBoolean("monitor", false) && checkSelfPermission("android.permission.RECORD_AUDIO") == 0) {
+        if (this.inFront && this.reader != null && state.book == this.reader.book.id && state.active() && this.preferences.getBoolean("monitor", false)
+                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             this.quiet.start();
         } else {
             this.quiet.stop();
@@ -334,8 +341,8 @@ public final class MainActivity extends Activity {
     }
 
     void enableMonitor(boolean enabled) {
-        if (enabled && checkSelfPermission("android.permission.RECORD_AUDIO") != 0) {
-            requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 33);
+        if (enabled && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 33);
         } else {
             this.preferences.edit().putBoolean("monitor", enabled).apply();
             updateMonitor();
@@ -474,7 +481,7 @@ public final class MainActivity extends Activity {
         this.root.setBackgroundColor(this.ui.paint.canvas);
         LinearLayout shelfPage = this.ui.column();
         this.shelf = shelfPage;
-        shelfPage.setLayoutDirection(0);
+        shelfPage.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         this.root.addView(this.shelf, new FrameLayout.LayoutParams(Math.min(getResources().getDisplayMetrics().widthPixels, this.ui.d(650.0f)), -1, 49));
         LinearLayout toolbar = this.ui.row();
         this.ui.padding(toolbar, 23.0f, 6.0f, 19.0f, 4.0f);
@@ -827,7 +834,7 @@ public final class MainActivity extends Activity {
             return;
         }
         Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT_TREE");
-        intent.addFlags(1);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             startActivityForResult(intent, 32);
         } catch (ActivityNotFoundException unused) {
@@ -840,7 +847,7 @@ public final class MainActivity extends Activity {
             return;
         }
         try {
-            startActivityForResult(new Intent("android.intent.action.OPEN_DOCUMENT").setType("*/*").addCategory("android.intent.category.OPENABLE").putExtra("android.intent.extra.ALLOW_MULTIPLE", true).addFlags(1), 31);
+            startActivityForResult(new Intent("android.intent.action.OPEN_DOCUMENT").setType("*/*").addCategory("android.intent.category.OPENABLE").putExtra("android.intent.extra.ALLOW_MULTIPLE", true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), 31);
         } catch (ActivityNotFoundException unused) {
             toast(AppLanguage.text("设备缺少系统文件选择器"));
         }
@@ -1103,7 +1110,7 @@ public final class MainActivity extends Activity {
 
     void openAppInfo() {
         try {
-            startActivity(new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", Uri.fromParts("package", getPackageName(), null)).addFlags(268435456));
+            startActivity(new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", Uri.fromParts("package", getPackageName(), null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (ActivityNotFoundException unused) {
             toast(AppLanguage.text("请在系统设置的应用管理中打开 OpedRead 的应用信息"));
         }
@@ -1132,7 +1139,7 @@ public final class MainActivity extends Activity {
         if (isFinishing() || isDestroyed()) {
             return;
         }
-        Toast.makeText(this, translatedMessage, 0).show();
+        Toast.makeText(this, translatedMessage, Toast.LENGTH_SHORT).show();
     }
 
     private void setFeedback(String rawMessage) {
@@ -1145,7 +1152,7 @@ public final class MainActivity extends Activity {
         if (textView == null) {
             return;
         }
-        textView.setVisibility(this.feedback.isEmpty() ? 8 : 0);
+        textView.setVisibility(this.feedback.isEmpty() ? View.GONE : View.VISIBLE);
         this.feedbackView.setText(this.feedback);
         if (!this.feedback.isEmpty()) {
             this.ui.padding(this.feedbackView, 0.0f, 12.0f, 0.0f, 2.0f);

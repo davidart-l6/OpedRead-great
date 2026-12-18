@@ -3,6 +3,7 @@ package com.opedread;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import java.io.DataInputStream;
 import java.io.File;
@@ -288,8 +289,10 @@ final class Synthesis {
             keyStore.load(null);
             if (!keyStore.containsAlias(KEY)) {
                 KeyGenerator generator = KeyGenerator.getInstance("AES", "AndroidKeyStore");
-                generator.init(new KeyGenParameterSpec.Builder(KEY, 3).setBlockModes("GCM")
-                        .setEncryptionPaddings("NoPadding").build());
+                generator.init(new KeyGenParameterSpec.Builder(KEY,
+                        KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
                 generator.generateKey();
             }
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");

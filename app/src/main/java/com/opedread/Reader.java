@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.text.Layout;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -130,8 +131,8 @@ final class Reader {
         if (Build.VERSION.SDK_INT >= 28) {
             readingText.setFallbackLineSpacing(true);
         }
-        readingText.setBreakStrategy(0);
-        readingText.setHyphenationFrequency(0);
+        readingText.setBreakStrategy(ReadingPage.breakStrategy());
+        readingText.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         readingText.setImportantForAccessibility(1);
         frameLayout2.addView(readingText, new FrameLayout.LayoutParams(-1, -1));
         frameLayout2.setClipToPadding(true);
@@ -165,7 +166,7 @@ final class Reader {
         narrationStatus.setGravity(17);
         narrationStatus.setAccessibilityLiveRegion(1);
         ui.padding(narrationStatus, 13.0f, 7.0f, 13.0f, 7.0f);
-        narrationStatus.setVisibility(8);
+        narrationStatus.setVisibility(View.GONE);
         LinearLayout.LayoutParams pagePlacement = ui.line(-2);
         pagePlacement.setMargins(ui.d(20.0f), 0, ui.d(20.0f), ui.d(5.0f));
         readerPage.addView(narrationStatus, pagePlacement);
@@ -204,7 +205,7 @@ final class Reader {
         readerPage.addView(playbackBar, playBarPlacement);
         LinearLayout noiseBanner = ui.column();
         this.overlay = noiseBanner;
-        noiseBanner.setVisibility(8);
+        noiseBanner.setVisibility(View.GONE);
         FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(-1, -2, 81);
         layoutParams.setMargins(ui.d(17.0f), 0, ui.d(17.0f), ui.d(125.0f));
         frameLayout.addView(noiseBanner, layoutParams);
@@ -493,7 +494,9 @@ final class Reader {
         }
         int chapterIndex = this.book.chapterAt(this.position);
         this.crumb.setText(AppLanguage.text(this.book.chapters.get(chapterIndex).title));
-        this.crumb.setVisibility((this.book.chapters.get(chapterIndex).start != this.position || this.book.chapters.get(chapterIndex).title.equals("正文")) ? 0 : 8);
+        TextTools.Chapter chapter = book.chapters.get(chapterIndex);
+        boolean showTitle = chapter.start != position || chapter.title.equals("正文");
+        crumb.setVisibility(showTitle ? View.VISIBLE : View.GONE);
         refreshProgress();
         this.prev.setEnabled(this.position > 0);
         this.prev.setAlpha(this.position > 0 ? 1.0f : 0.4f);
@@ -659,17 +662,18 @@ final class Reader {
         volumeActions.addView(this.ui.space(8.0f));
         volumeActions.addView(this.ui.pill(AppLanguage.text("提高一级"), true, () -> raiseVolumeAndDismissPrompt(audioManager)));
         this.overlay.addView(volumeActions, this.ui.line(-2));
-        this.overlay.setVisibility(0);
+        this.overlay.setVisibility(View.VISIBLE);
     }
 
     void raiseVolumeAndDismissPrompt(AudioManager audioManager) {
-        audioManager.adjustStreamVolume(3, 1, 1);
+        audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE,
+                    AudioManager.FLAG_SHOW_UI);
         dismissNoise();
     }
 
     private void dismissNoise() {
         this.showingNoise = false;
-        this.overlay.setVisibility(8);
+        this.overlay.setVisibility(View.GONE);
     }
 
     void close() {
