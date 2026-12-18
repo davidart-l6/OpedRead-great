@@ -1,6 +1,6 @@
 # OpedRead
 
-[English](#opedread) · [简体中文](#简体中文)
+[English](#opedread) · [简体中文](#简体中文) · [Screenshots](https://github.com/davidart-l6/OpedRead-great/blob/main/README.md#screenshots--%E5%BA%94%E7%94%A8%E6%88%AA%E5%9B%BE)
 
 OpedRead is a local-first Android reader for TXT and DRM-free EPUB 2/3 books. Import a book with the library's **+** button, jump between chapters, resume reading or listen to narration. Use the EN/中 button to switch the interface language.
 
