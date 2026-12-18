@@ -37,6 +37,8 @@ Requires JDK 17, Python 3.10+, Android SDK 36 and Build Tools 36.0.0. See [BUILD
   <img src="./screenshots/app_screen_shot_4.jpg" width="175" alt="Read-aloud settings">
   <img src="./screenshots/app_screen_shot_5.jpg" width="175" alt="EPUB reading with picture in dark mode">
   <img src="./screenshots/app_screen_shot_6.jpg" width="175" alt="EPUB reading with picture in light mode">
+  <img src="./screenshots/app_screen_shot_7.jpg" width="175" alt="OpedRead Part">
+  <img src="./screenshots/app_screen_shot_8.jpg" width="175" alt="OpedRead Parts">
 </p>
 
 ## 简体中文
