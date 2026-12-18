@@ -10,6 +10,8 @@ EPUB illustrations appear in the reading column with their captions. Tap a pictu
 
 OpedRead displays local JPEG, PNG, WebP and GIF images (first frame), including bitmaps referenced by SVG covers. It reflows the text and does not reproduce fixed layouts or arbitrary vector graphics. Remote images are never fetched. Missing pictures use their alternative text when available.
 
+If you are at China mainland, you may need proxy tools to help you fetch the model from huggingface or github. (clash)
+
 I also want to thank AI for joining in.
 
 - Custom fonts, paper colors and saved reading progress.
@@ -46,6 +48,8 @@ OpedRead 是一款 Android 本地阅读器，支持 TXT 和无 DRM 的 EPUB 2/3�
 EPUB 插图随正文排版，图注居中。轻点插图可查看大图，双指或双击缩放，拖动查看细节，关闭后回到原页。书架中仍保留原书的旧版 EPUB 会在首次打开时自动建立图片索引。
 
 支持书内的 JPEG、PNG、WebP 和 GIF 首帧，也支持通过 SVG 封面引用的位图。正文会按屏幕和字号重新排版，暂不还原固定版式或完整矢量图形。应用不会下载书中的远程图片，缺图时会尽量保留替代文字。
+
+如果你在中国大陆，你可能会需要代理工具帮助你从huggingface或github下载模型。（clash）
 
 我同样要感谢AI的加入。
 
